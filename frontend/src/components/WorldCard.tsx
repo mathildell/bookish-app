@@ -24,11 +24,11 @@ export default function WorldCard({
       href={`/worlds/${world.id}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="group relative block h-[270px] w-[180px] overflow-hidden rounded-xl cursor-pointer shadow-sm shadow-border hover:shadow-lg hover:shadow-black/50 transition-shadow duration-200"
+      className="group relative block h-[270px] w-[180px] max-md:h-auto max-md:w-[calc(50%-0.5rem)] max-md:aspect-[2/3] overflow-hidden rounded-xl cursor-pointer shadow-sm shadow-border hover:shadow-lg hover:shadow-black/50 transition-shadow duration-200"
     >
       {/* Its own picture, else a collage of its source covers, else a globe over its initials. */}
       <div className="absolute inset-0 bg-background">
-        <WorldImage world={world} />
+        <WorldImage world={world} className="grayscale group-hover:grayscale-0 transition-[filter] duration-200" />
       </div>
 
       {onToggleSelect && (
@@ -40,7 +40,7 @@ export default function WorldCard({
             onToggleSelect(world.id);
           }}
           aria-label={isSelected ? `Deselect ${world.name}` : `Select ${world.name}`}
-          className={`absolute top-2 left-2 z-20 flex h-6 w-6 items-center justify-center rounded-md border shadow-xs shadow-black/60 transition-all cursor-pointer hover:ring-2 hover:ring-accent ${
+          className={`absolute top-2 left-2 z-20 flex h-6 w-6 max-md:h-8 max-md:w-8 items-center justify-center rounded-md border shadow-xs shadow-black/60 transition-all cursor-pointer hover:ring-2 hover:ring-accent ${
             isSelected ? "bg-highlight/90 border-accent" : "bg-card/80 border-border hover:bg-card"
           }`}
         >

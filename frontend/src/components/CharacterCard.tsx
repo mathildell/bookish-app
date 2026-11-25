@@ -25,12 +25,12 @@ export default function CharacterCard({
       href={`/characters/${character.id}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="group relative block h-[270px] w-[180px] overflow-hidden rounded-xl cursor-pointer shadow-sm shadow-border hover:shadow-lg hover:shadow-black/50 transition-shadow duration-200"
+      className="group relative block h-[270px] w-[180px] max-md:h-auto max-md:w-[calc(50%-0.5rem)] max-md:aspect-[2/3] overflow-hidden rounded-xl cursor-pointer shadow-sm shadow-border hover:shadow-lg hover:shadow-black/50 transition-shadow duration-200"
     >
       {/* Portrait (fallback: initials) */}
       <div className="absolute inset-0 flex items-center justify-center bg-background">
         {character.thumbnail ? (
-          <img src={character.thumbnail} alt={character.name} className="h-full w-full object-cover" />
+          <img src={character.thumbnail} alt={character.name} className="h-full w-full object-cover grayscale group-hover:grayscale-0 transition-[filter] duration-200" />
         ) : (
           <span className="text-3xl font-black tracking-tight text-muted">{initials(character.name)}</span>
         )}
@@ -46,7 +46,7 @@ export default function CharacterCard({
             onToggleSelect(character.id);
           }}
           aria-label={isSelected ? `Deselect ${character.name}` : `Select ${character.name}`}
-          className={`absolute top-2 left-2 z-20 flex h-6 w-6 items-center justify-center rounded-md border shadow-xs shadow-black/60 transition-all cursor-pointer hover:ring-2 hover:ring-accent ${
+          className={`absolute top-2 left-2 z-20 flex h-6 w-6 max-md:h-8 max-md:w-8 items-center justify-center rounded-md border shadow-xs shadow-black/60 transition-all cursor-pointer hover:ring-2 hover:ring-accent ${
             isSelected ? "bg-highlight/90 border-accent" : "bg-card/80 border-border hover:bg-card"
           }`}
         >
@@ -57,7 +57,7 @@ export default function CharacterCard({
       {(busy || failed) && (
         <span
           className={`absolute top-2 z-10 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-            onToggleSelect ? "left-10" : "left-2"
+            onToggleSelect ? "left-10 max-md:left-12" : "left-2"
           } ${failed ? "bg-red-600 text-white" : "bg-accent text-highlight"}`}
         >
           {failed ? "failed" : "generating…"}

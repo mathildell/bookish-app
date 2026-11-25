@@ -74,7 +74,7 @@ export default function BookCard({ book, selectedId, onToggleSelect, indexing }:
       href={`/book/${book.id}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={`group relative w-[180px] h-[270px] rounded-xl overflow-hidden cursor-pointer shadow-sm shadow-border hover:shadow-lg hover:shadow-black/50 transition-shadow duration-200${book.indexed ? "" : " opacity-50"}`}
+      className={`group relative w-[180px] h-[270px] max-md:h-auto max-md:w-[calc(50%-0.5rem)] max-md:aspect-[2/3] rounded-xl overflow-hidden cursor-pointer shadow-sm shadow-border hover:shadow-lg hover:shadow-black/50 transition-shadow duration-200${book.indexed ? "" : " opacity-50"}`}
     >
       {/* Selection checkbox */}
       {onToggleSelect && (
@@ -84,7 +84,7 @@ export default function BookCard({ book, selectedId, onToggleSelect, indexing }:
             e.stopPropagation();
             onToggleSelect(book.id);
           }}
-          className={`absolute top-2 left-2 z-20 w-6 h-6 border shadow-xs shadow-black/60 rounded-md flex items-center justify-center transition-all cursor-pointer hover:ring-2 hover:ring-accent ${
+          className={`absolute top-2 left-2 z-20 w-6 h-6 max-md:h-8 max-md:w-8 border shadow-xs shadow-black/60 rounded-md flex items-center justify-center transition-all cursor-pointer hover:ring-2 hover:ring-accent ${
             isSelected
               ? "bg-highlight/90 border border-accent"
               : "bg-card/80 border-border hover:bg-card"
@@ -99,7 +99,7 @@ export default function BookCard({ book, selectedId, onToggleSelect, indexing }:
           <img
             src={book.cover_uri}
             alt={book.title}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-[filter] duration-200"
           />
         ) : (
           <span className="text-muted text-xs">No cover</span>
