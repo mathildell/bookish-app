@@ -90,10 +90,10 @@ function BookDetailContent({ book }: { book: BookDetail }) {
   };
 
   return (
-    <div className="grid grid-cols-4 gap-8 pt-4">
+    <div className="grid grid-cols-4 gap-8 pt-4 max-md:grid-cols-1 max-md:gap-6">
       {/* Left: cover + metadata */}
       <div className="col-span-1 space-y-4">
-        <div className="rounded-xl overflow-hidden shadow-lg bg-card w-full max-w-xs mx-auto">
+        <div className="rounded-xl overflow-hidden shadow-lg bg-card w-full max-w-xs mx-auto max-md:max-w-[200px]">
           {book.cover_uri ? (
             <img src={book.cover_uri} alt={book.title} className="w-full object-contain" />
           ) : (
@@ -141,7 +141,7 @@ function BookDetailContent({ book }: { book: BookDetail }) {
         </div>
 
         {/* Metadata */}
-        <dl className="space-y-2 text-sm">
+        <dl className="space-y-2 text-sm max-md:grid max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-2 max-md:space-y-0">
           {book.authors.length > 0 && (
             <div><dt className="text-muted">Authors</dt><dd>{book.authors.join(", ")}</dd></div>
           )}
@@ -169,7 +169,7 @@ function BookDetailContent({ book }: { book: BookDetail }) {
       </div>
 
       {/* Right: tags, links, blurb, notes, review */}
-      <div className="col-span-3 space-y-6">
+      <div className="col-span-3 space-y-6 max-md:col-span-1">
         <h1 className="text-2xl font-bold tracking-tight">{book.title}</h1>
 
         {/* Genres (tinted by category) followed by tags */}
@@ -352,7 +352,7 @@ function ObsidianTab({ book }: { book: BookDetail }) {
           setStatus(null);
         }}
         placeholder="Write your review in markdown…"
-        className="w-full h-[500px] bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-3 text-sm font-mono text-zinc-100 resize-none focus:outline-none focus:ring-2 focus:ring-accent"
+        className="w-full h-[500px] max-md:h-[60vh] bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-3 text-sm font-mono text-zinc-100 resize-none focus:outline-none focus:ring-2 focus:ring-accent"
       />
       <div className="flex items-center gap-3">
         <button

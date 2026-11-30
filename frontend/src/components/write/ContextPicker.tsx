@@ -109,13 +109,13 @@ export default function ContextPicker() {
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 max-md:p-2 backdrop-blur-sm"
       onMouseDown={(e) => e.target === e.currentTarget && closePicker()}
       role="dialog"
       aria-modal="true"
       aria-label="Add to the story's context"
     >
-      <div className="flex h-[80vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-card shadow-lg shadow-black/50">
+      <div className="flex h-[80vh] max-md:h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-card shadow-lg shadow-black/50">
         <div className="flex flex-wrap items-center gap-3 border-b border-background px-4 py-3">
           <div role="tablist" className="flex rounded-lg bg-background p-0.5">
             {tabs.map((t) => (
@@ -174,7 +174,7 @@ export default function ContextPicker() {
                   </div>
                 </div>
               )}
-              <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(120px,1fr))]">
+              <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(120px,1fr))] max-md:[grid-template-columns:repeat(auto-fill,minmax(90px,1fr))]">
                 {shownCharacters.map((c) => (
                   <PickTile
                     key={c.id}
@@ -202,7 +202,7 @@ export default function ContextPicker() {
 
           {tab === "worlds" && (
             <div className="space-y-3">
-              <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(120px,1fr))]">
+              <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(120px,1fr))] max-md:[grid-template-columns:repeat(auto-fill,minmax(90px,1fr))]">
                 {shownWorlds.map((w) => (
                   <PickTile
                     key={w.id}

@@ -383,7 +383,7 @@ export default function CharacterDetailPage() {
 
   return (
     <div className="space-y-6 pt-5 pb-16">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-4 max-md:gap-3">
         <div className="min-w-0">
           <Link href="/characters" className="text-xs text-muted hover:text-highlight">
             ← All characters
@@ -396,7 +396,7 @@ export default function CharacterDetailPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-md:flex-wrap">
           {editing ? (
             <>
               <button
@@ -548,7 +548,7 @@ export default function CharacterDetailPage() {
             the panels outgrow the viewport. */}
         <aside className="space-y-4 self-start lg:sticky lg:top-[68px] lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto">
           <div className="space-y-2">
-            <div className="aspect-[2/3] overflow-hidden rounded-xl bg-card shadow-sm shadow-border">
+            <div className="aspect-[2/3] overflow-hidden rounded-xl bg-card shadow-sm shadow-border max-md:mx-auto max-md:w-[200px]">
               {character.thumbnail ? (
                 <img src={character.thumbnail} alt={character.name} className="h-full w-full object-cover" />
               ) : (
@@ -611,7 +611,7 @@ export default function CharacterDetailPage() {
               <Section title="Identity">
                 <Field label="Name" value={draft.name} onChange={(v) => patchDraft({ name: v })} />
                 <ListField label="Aliases (one per line)" values={draft.aliases} onChange={(v) => patchDraft({ aliases: v })} />
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
                   <Field label="Role" value={draft.role ?? ""} onChange={(v) => patchDraft({ role: v })} />
                   <Field label="Archetype" value={draft.archetype ?? ""} onChange={(v) => patchDraft({ archetype: v })} />
                 </div>
@@ -620,7 +620,7 @@ export default function CharacterDetailPage() {
 
               <Section title="Personality">
                 <ListField label="Core traits" values={draft.core_traits} onChange={(v) => patchDraft({ core_traits: v })} />
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
                   <Field label="Wants" value={draft.motivations.wants} onChange={(v) => patchDraft({ motivations: { ...draft.motivations, wants: v } })} rows={2} />
                   <Field label="Needs" value={draft.motivations.needs} onChange={(v) => patchDraft({ motivations: { ...draft.motivations, needs: v } })} rows={2} />
                 </div>

@@ -33,7 +33,7 @@ function RailTile({
         type="button"
         onClick={onRemove}
         aria-label={`Remove ${label} from the context`}
-        className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-card opacity-0 shadow-xs shadow-border transition-colors hover:bg-red-500 hover:text-background group-hover/tile:opacity-100"
+        className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-card opacity-0 max-md:opacity-100 shadow-xs shadow-border transition-colors hover:bg-red-500 hover:text-background group-hover/tile:opacity-100"
       >
         <ClearIcon className="h-3 w-3" />
       </button>
@@ -62,16 +62,16 @@ function SectionHeader({ title, count, onClear }: { title: string; count: number
 }
 
 /** The context every workspace shares: who is in the story, where, and what is settled. */
-export default function ContextRail() {
+export default function ContextRail({ className = "" }: { className?: string }) {
   const { cast, castIds, setCastIds, characters, activeWorlds, worldIds, toggleWorld, toggleCast, openPicker } =
     useWriteSession();
 
   return (
-    <aside className="flex min-h-0 w-[220px] flex-shrink-0 flex-col gap-4 overflow-y-auto rounded-xl bg-card p-3 shadow-md shadow-border">
+    <aside className={`flex min-h-0 w-[220px] flex-shrink-0 flex-col gap-4 overflow-y-auto rounded-xl bg-card p-3 shadow-md shadow-border max-md:max-h-[55%] max-md:w-full ${className}`}>
       <section className="space-y-2">
         <SectionHeader title="Cast" count={castIds.length} onClear={() => setCastIds([])} />
         {castIds.length > 0 ? (
-          <div className="grid auto-rows-max grid-cols-2 content-start gap-2">
+          <div className="grid auto-rows-max grid-cols-2 content-start gap-2 max-md:grid-cols-5">
             {castIds.map((id) => {
               const character = (characters ?? []).find((c) => c.id === id);
               const label = character?.name ?? `Character #${id}`;
@@ -110,7 +110,7 @@ export default function ContextRail() {
           onClear={() => worldIds.forEach((id) => toggleWorld(id))}
         />
         {activeWorlds.length > 0 ? (
-          <div className="grid auto-rows-max grid-cols-2 content-start gap-2">
+          <div className="grid auto-rows-max grid-cols-2 content-start gap-2 max-md:grid-cols-5">
             {activeWorlds.map((world) => (
               <RailTile
                 key={world.id}

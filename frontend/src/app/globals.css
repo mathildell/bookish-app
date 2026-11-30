@@ -72,3 +72,18 @@ body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+/* Phones: inputs under 16px make iOS Safari zoom in on focus, and nothing should
+   scroll the page sideways. Scoped below the md breakpoint so desktop is untouched. */
+@media (max-width: 767.98px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
+  }
+}

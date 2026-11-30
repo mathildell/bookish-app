@@ -187,7 +187,7 @@ export default function ChatInterface({
       } ${className}`}
     >
       {/* Messages area */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4 max-md:px-3 max-md:py-3">
         {welcomeMessage && messages.length === 0 && <ThreadEmpty>{welcomeMessage}</ThreadEmpty>}
 
         {messages.map((msg, i) => (
@@ -197,7 +197,7 @@ export default function ChatInterface({
                 {msg.content}
               </div>
             ) : (
-              <div className="self-start w-3/4 space-y-2">
+              <div className="self-start w-3/4 space-y-2 max-md:w-full">
                 {msg.thinking && (
                   <div className="space-y-1.5">
                     <button
@@ -292,7 +292,7 @@ export default function ChatInterface({
       </div>
 
       {/* Input area */}
-      <div className="flex-shrink-0 p-4">
+      <div className="flex-shrink-0 p-4 max-md:p-2">
         {ollamaDown && <OllamaWarning host={ollamaHealth?.host} className="mb-2" />}
         <form
           onSubmit={(e) => {
@@ -307,12 +307,12 @@ export default function ChatInterface({
             onChange={(e) => setInput(e.target.value)}
             placeholder={ollamaDown ? "Ollama is unreachable…" : placeholder}
             disabled={isStreaming || ollamaDown}
-            className="flex-1 rounded-lg px-4 py-4 text-sm placeholder-muted focus:outline-none bg-card shadow-sm shadow-border focus:ring-2 focus:ring-accent disabled:opacity-50 shadow-sm shadow-border"
+            className="flex-1 min-w-0 rounded-lg px-4 py-4 max-md:px-3 max-md:py-3 text-sm placeholder-muted focus:outline-none bg-card shadow-sm shadow-border focus:ring-2 focus:ring-accent disabled:opacity-50 shadow-sm shadow-border"
           />
           <button
             type="submit"
             disabled={isStreaming || ollamaDown || !input.trim()}
-            className="disabled:opacity-30 disabled:cursor-not-allowed transition-colors px-6 py-2.5 rounded-lg text-sm font-semibold cursor-pointer bg-card hover:bg-highlight hover:text-background"
+            className="disabled:opacity-30 disabled:cursor-not-allowed transition-colors px-6 max-md:px-4 py-2.5 rounded-lg text-sm font-semibold cursor-pointer bg-card hover:bg-highlight hover:text-background"
           >
             {isStreaming ? "…" : "Send"}
           </button>

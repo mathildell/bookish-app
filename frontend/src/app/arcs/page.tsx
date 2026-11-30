@@ -73,7 +73,7 @@ export default function ArcTrackerPage() {
       </p>
 
       {/* Metric cards */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-4 max-md:gap-2">
         {[
           { label: "Total ARCs", value: total },
           { label: "Overdue", value: overdueCount },
@@ -87,7 +87,7 @@ export default function ArcTrackerPage() {
       </div>
 
       {/* Sort buttons */}
-      <div className="flex gap-3 items-center">
+      <div className="flex gap-3 items-center max-md:flex-wrap max-md:gap-2">
         <label className="text-xs font-semibold uppercase text-muted mr-1">Sort:</label>
         {sortModes.map((m) => (
           <button
@@ -113,7 +113,7 @@ export default function ArcTrackerPage() {
               <Link
                 key={arc.calibre_id}
                 href={`/book/${arc.calibre_id}`}
-                className={`flex items-center gap-4 bg-card shadow-sm shadow-border hover:shadow-md rounded-lg px-4 py-3 transition-colors ${
+                className={`flex items-center gap-4 bg-card shadow-sm shadow-border hover:shadow-md rounded-lg px-4 py-3 max-md:gap-3 max-md:px-3 transition-colors ${
                   doneAndLate ? "opacity-50" : ""
                 }`}
               >
@@ -132,7 +132,7 @@ export default function ArcTrackerPage() {
                     </span>
                     {arc.title}
                   </p>
-                  <div className="flex gap-3 text-xs mt-1">
+                  <div className="flex gap-3 text-xs mt-1 max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-0.5">
                     {arc.netgalley_deadline && (
                       <span>Due: {fmtDate(arc.netgalley_deadline)}</span>
                     )}

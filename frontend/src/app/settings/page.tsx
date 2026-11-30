@@ -29,7 +29,7 @@ function IgnoredBookInput({ onAdd }: { onAdd: (val: string) => void }) {
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && handleAdd()}
         placeholder='Type a title (eg. "Metadata holder")…'
-        className="flex-1 bg-card border border-border rounded-lg px-4 py-2 text-xs text-foreground placeholder-foreground/50 focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent"
+        className="flex-1 max-md:min-w-0 bg-card border border-border rounded-lg px-4 py-2 text-xs text-foreground placeholder-foreground/50 focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent"
       />
       <button
         type="button"

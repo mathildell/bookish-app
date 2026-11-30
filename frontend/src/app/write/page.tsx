@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, type KeyboardEvent, type ReactNode } from "react";
+import { Suspense, useState, type KeyboardEvent, type ReactNode } from "react";
 import ContextPicker from "@/components/write/ContextPicker";
 import ContextRail from "@/components/write/ContextRail";
 import PlanWorkspace from "@/components/write/PlanWorkspace";
@@ -35,6 +35,8 @@ export default function WritePage() {
 function WriteShell() {
   const { tab, setTab, cast, activeWorlds, castIds, worldIds, plan, busy, ollamaDown, ollamaHost } = useWriteSession();
   const hasContext = castIds.length > 0 || worldIds.length > 0;
+  // Phones only: the context rail folds away above the workspace.
+  const [railOpen, setRailOpen] = useState(false);
   const contextLabel = [
     cast.length ? cast.map((c) => c.name).join(", ") : "",
     activeWorlds.length ? `${cast.length ? "in " : "World: "}${activeWorlds.map((w) => w.name).join(", ")}` : "",
@@ -59,9 +61,9 @@ function WriteShell() {
   const panelClass = (id: Tab) => (tab === id ? "flex min-h-0 flex-1 flex-col" : "hidden");
 
   return (
-    <div className="flex h-[calc(100vh-5.5rem)] flex-col overflow-hidden pt-4 pb-2">
-      <h1 className="text-2xl font-bold tracking-tight">Write</h1>
-      <p className="mb-4 mt-1 text-sm text-muted">
+    <div className="flex h-[calc(100vh-5.5rem)] flex-col overflow-hidden pt-4 pb-2 max-md:h-[calc(100dvh-4.75rem)] max-md:pt-2">
+      <h1 className="text-2xl font-bold tracking-tight max-md:hidden">Write</h1>
+      <p className="mb-4 mt-1 text-sm text-muted max-md:hidden">
         {hasContext ? (
           <>
             {tab === "prose" ? "Casting" : tab === "discuss" ? "Discussing" : "Planning with"}{" "}
@@ -72,8 +74,18 @@ function WriteShell() {
         )}
       </p>
 
-      <div className="flex min-h-0 flex-1 gap-4">
-        <ContextRail />
+      <button
+        type="button"
+        onClick={() => setRailOpen((o) => !o)}
+        aria-expanded={railOpen}
+        className="mb-2 flex w-full flex-shrink-0 items-center justify-between gap-2 rounded-lg bg-card px-3 py-2 text-xs shadow-sm shadow-border md:hidden"
+      >
+        <span className="min-w-0 truncate font-semibold">{hasContext ? contextLabel : "No cast or world yet"}</span>
+        <span className="flex-shrink-0 text-muted">{railOpen ? "Hide context" : "Edit context"}</span>
+      </button>
+
+      <div className="flex min-h-0 flex-1 gap-4 max-md:flex-col max-md:gap-2">
+        <ContextRail className={railOpen ? "" : "max-md:hidden"} />
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {/* The tabs sit on the panel they open: the active one shares its background,
@@ -92,7 +104,7 @@ function WriteShell() {
                   tabIndex={active ? 0 : -1}
                   title={t.hint}
                   onClick={() => setTab(t.id)}
-                  className={`relative flex cursor-pointer items-center gap-2 rounded-t-lg px-5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  className={`relative flex cursor-pointer items-center gap-2 rounded-t-lg px-5 py-2 max-md:flex-1 max-md:justify-center max-md:px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                     active
                       ? "z-10 -mb-px bg-background text-foreground shadow-[0_-2px_6px_-3px] shadow-border"
                       : "bg-card text-muted hover:bg-background/60 hover:text-foreground"

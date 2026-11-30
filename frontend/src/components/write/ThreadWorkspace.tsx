@@ -241,11 +241,11 @@ export default function ThreadWorkspace({ mode }: { mode: Mode }) {
     );
 
   const writingCard = mode === "write" ? s.plan.findIndex((c) => c.id === s.proseCardId) : -1;
-  const width = mode === "discuss" ? "w-[85%]" : "w-3/4";
+  const width = `${mode === "discuss" ? "w-[85%]" : "w-3/4"} max-md:w-full`;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4 max-md:px-3 max-md:py-3">
         {turns.map((turn, i) =>
           turn.role === "user" ? (
             <div key={i} className="flex flex-col">
@@ -408,7 +408,7 @@ export default function ThreadWorkspace({ mode }: { mode: Mode }) {
           send(draft);
           setDraft("");
         }}
-        className="flex w-full flex-shrink-0 gap-2 p-4"
+        className="flex w-full flex-shrink-0 gap-2 p-4 max-md:p-2"
       >
         <input
           ref={inputRef}
@@ -426,12 +426,12 @@ export default function ThreadWorkspace({ mode }: { mode: Mode }) {
                   : "Ask about the characters, the setting, the plot…"
           }
           disabled={locked}
-          className="min-w-0 flex-1 rounded-lg bg-card px-4 py-4 text-sm shadow-sm shadow-border placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
+          className="min-w-0 flex-1 rounded-lg bg-card px-4 py-4 max-md:px-3 max-md:py-3 text-sm shadow-sm shadow-border placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
         />
         <button
           type="submit"
           disabled={locked || !draft.trim()}
-          className="cursor-pointer rounded-lg bg-card px-6 py-2.5 text-sm font-semibold transition-colors hover:bg-highlight hover:text-background disabled:cursor-not-allowed disabled:opacity-30"
+          className="cursor-pointer rounded-lg bg-card px-6 max-md:px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-highlight hover:text-background disabled:cursor-not-allowed disabled:opacity-30"
         >
           {mode === "write" ? "Write" : "Ask"}
         </button>

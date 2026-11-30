@@ -17,7 +17,7 @@ const NAV_HEIGHT = 65;
 
 // Icon-only buttons in the selection toolbar; each button's tooltip carries its wording.
 const ACTION_BTN =
-  "flex h-12 w-12 items-center justify-center bg-card shadow-sm shadow-border hover:shadow-md rounded-full text-base leading-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
+  "flex h-12 w-12 max-md:h-10 max-md:w-10 items-center justify-center bg-card shadow-sm shadow-border hover:shadow-md rounded-full text-base leading-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
 
 /**
  * One rail entry: a link while the action applies, otherwise the same chip as a
@@ -99,6 +99,8 @@ export default function LibraryPage() {
   // The rail's list button opens a flyout of lists: a native <select> can't sit in a
   // column of icon-only buttons.
   const [listMenuOpen, setListMenuOpen] = useState(false);
+  // Phones only: the filter sidebar folds away above the grid.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const activeList = lists?.find((l) => l.id === filters.listId);
 
   // Mutate a list's book_ids by ID
@@ -320,10 +322,20 @@ export default function LibraryPage() {
         />
       </NavSearchPortal>
 
-      <section className="grid grid-cols-[240px_1fr] gap-6">
+      <button
+        type="button"
+        onClick={() => setFiltersOpen((o) => !o)}
+        aria-expanded={filtersOpen}
+        className="mt-3 flex w-full items-center justify-between rounded-lg bg-card px-3 py-2 text-sm font-semibold shadow-sm shadow-border md:hidden"
+      >
+        Filters &amp; lists
+        <span className="text-xs text-muted">{filtersOpen ? "Hide" : "Show"}</span>
+      </button>
+
+      <section className="grid grid-cols-[240px_1fr] gap-6 max-md:grid-cols-1 max-md:gap-0">
         {/* Sidebar — sticks below the header; scrolls internally only if it outgrows the viewport */}
         <aside
-          className="sticky self-start overflow-y-auto pr-2 pb-8 pt-4"
+          className={`sticky self-start overflow-y-auto pr-2 pb-8 pt-4 max-md:static max-md:max-h-none! max-md:pr-0 max-md:pb-2 ${filtersOpen ? "" : "max-md:hidden"}`}
           style={{ top: stickyOffset, maxHeight: `calc(100vh - ${stickyOffset + 12}px)` }}
         >
           <FilterSidebar filters={filters} setFilters={setFilters} />
@@ -332,7 +344,7 @@ export default function LibraryPage() {
         {/* Books — scroll with the page, like normal document flow. This wrapper is
             measured: the fixed selection rail sits RAIL_GAP off its right edge, so it
             follows the grid instead of the window. */}
-        <div ref={booksRef} className="min-w-0 pb-16 pl-1 pr-8 pt-6">
+        <div ref={booksRef} className="min-w-0 pb-16 pl-1 pr-8 pt-6 max-md:px-0 max-md:pt-4 max-md:pb-28">
           <BookGrid
             query={filters.query}
             status={filters.status}
@@ -355,10 +367,10 @@ export default function LibraryPage() {
           vertically centred. Fixed, so selecting books never reflows the grid. */}
       {selectedIds.length > 0 && (
         <aside
-          className="fixed top-1/2 z-[55] -translate-y-1/2"
+          className="fixed top-1/2 z-[55] -translate-y-1/2 max-md:top-auto max-md:bottom-3 max-md:left-1/2! max-md:-translate-x-1/2 max-md:translate-y-0"
           style={{ left: railLeft ?? undefined }}
         >
-          <div className="flex flex-col items-center gap-2.5 rounded-xl bg-background/50 px-2 py-4 shadow-sm shadow-border backdrop-blur-md">
+          <div className="flex flex-col items-center gap-2.5 rounded-xl bg-background/50 px-2 py-4 shadow-sm shadow-border backdrop-blur-md max-md:flex-row max-md:gap-1.5 max-md:bg-background/80 max-md:px-2 max-md:py-2">
             {/* Chat with books — only from books whose text is in the index */}
             <RailAction
               href={{ pathname: "/chat", query: { ids: selectedIds.join(",") } }}
@@ -434,7 +446,7 @@ export default function LibraryPage() {
                 </button>
               </Tooltip>
             ) : (
-              <div className="relative">
+              <div className="relative max-md:static">
                 <Tooltip
                   label={
                     lists && lists.length > 0
@@ -469,7 +481,7 @@ export default function LibraryPage() {
                     <div
                       role="menu"
                       aria-label={`Add ${selectionLabel} to a list`}
-                      className="absolute right-full top-0 z-[60] mr-2 w-60 overflow-y-auto rounded-lg shadow-sm shadow-border bg-card p-1"
+                      className="absolute right-full top-0 z-[60] mr-2 w-60 max-md:inset-x-0 max-md:top-auto max-md:bottom-full max-md:mr-0 max-md:mb-2 max-md:w-auto overflow-y-auto rounded-lg shadow-sm shadow-border bg-card p-1"
                       style={{ maxHeight: "min(60vh, 20rem)" }}
                     >
                       <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted">
@@ -505,7 +517,7 @@ export default function LibraryPage() {
               </button>
             </Tooltip>
 
-            <div className="my-1.5 h-px w-8 bg-border" />
+            <div className="my-1.5 h-px w-8 bg-border max-md:mx-0.5 max-md:my-0 max-md:h-8 max-md:w-px" />
 
             {/* Dismiss the whole selection */}
             <Tooltip label="Clear selection" placement="left">

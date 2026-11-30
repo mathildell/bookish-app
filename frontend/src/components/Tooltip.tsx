@@ -44,7 +44,7 @@ export default function Tooltip({
       {children}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute z-[70] whitespace-nowrap rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-100 opacity-0 shadow-lg shadow-black/40 transition-opacity duration-75 group-hover/tt:opacity-100 group-hover/tt:delay-[300ms] group-focus-within/tt:opacity-100 ${
+        className={`pointer-events-none absolute z-[70] max-md:hidden whitespace-nowrap rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-100 opacity-0 shadow-lg shadow-black/40 transition-opacity duration-75 group-hover/tt:opacity-100 group-hover/tt:delay-[300ms] group-focus-within/tt:opacity-100 ${
           placement === "left"
             ? "right-full top-1/2 mr-2 -translate-y-1/2"
             : `top-full mt-1.5 ${side === "right" ? "right-0" : "left-0"}`

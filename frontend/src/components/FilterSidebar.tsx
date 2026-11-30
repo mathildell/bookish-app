@@ -73,7 +73,7 @@ export default function FilterSidebar({
   }));
 
   return (
-    <aside className="w-56 flex-shrink-0 space-y-5">
+    <aside className="w-56 flex-shrink-0 space-y-5 max-md:w-full">
       {/* Sort control */}
       <section>
         <label className="text-xs font-semibold uppercase text-muted mb-1 block">Sort by</label>

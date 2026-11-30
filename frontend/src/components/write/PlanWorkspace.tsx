@@ -68,7 +68,7 @@ export default function PlanWorkspace() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex-shrink-0 space-y-2 border-b border-background px-6 py-4">
+      <div className="flex-shrink-0 space-y-2 border-b border-background px-6 py-4 max-md:px-3 max-md:py-3">
         <p className="text-xs text-muted">
           Plan the story as scenes. Cards are generated from your cast, world, notes and the Discuss conversation,
           and you can edit, reorder and add to them. Write any card in the Prose tab.
@@ -84,7 +84,7 @@ export default function PlanWorkspace() {
                 ? "Pick a cast or a world first…"
                 : "Optional: steer the plan, e.g. “a slow burn, with the confession in scene 4”"
             }
-            className="min-w-[240px] flex-1 resize-none rounded-lg bg-card px-3 py-2 text-sm shadow-sm shadow-border placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
+            className="min-w-[240px] max-md:min-w-0 max-md:w-full flex-1 resize-none rounded-lg bg-card px-3 py-2 text-sm shadow-sm shadow-border placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
           />
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-1.5">
@@ -137,7 +137,7 @@ export default function PlanWorkspace() {
         {error && <p className="text-sm text-red-500">{error}</p>}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4 max-md:px-3 max-md:py-3">
         {plan.length === 0 && !planning ? (
           <ThreadEmpty>
             <>
@@ -151,7 +151,7 @@ export default function PlanWorkspace() {
             </>
           </ThreadEmpty>
         ) : (
-          <ol className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
+          <ol className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))] max-md:grid-cols-1">
             {plan.map((card, i) => (
               <li key={card.id} className="flex flex-col gap-2 rounded-xl bg-card p-4 shadow-md shadow-border">
                 <div className="flex items-center gap-2">

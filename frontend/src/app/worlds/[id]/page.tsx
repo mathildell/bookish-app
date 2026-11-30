@@ -553,7 +553,7 @@ export default function WorldDetailPage() {
 
   return (
     <div className="space-y-6 pt-5 pb-16">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-4 max-md:gap-3">
         <div className="min-w-0">
           <Link href="/worlds" className="text-xs text-muted hover:text-highlight">
             ← All worlds
@@ -572,7 +572,7 @@ export default function WorldDetailPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-md:flex-wrap">
           {editing ? (
             <>
               <button
@@ -626,7 +626,7 @@ export default function WorldDetailPage() {
         {/* Sticky from large screens up, like the character page's column. */}
         <aside className="space-y-4 self-start lg:sticky lg:top-[68px] lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto">
           <div className="space-y-2">
-            <div className="aspect-[2/3] overflow-hidden rounded-xl bg-card shadow-sm shadow-border">
+            <div className="aspect-[2/3] overflow-hidden rounded-xl bg-card shadow-sm shadow-border max-md:mx-auto max-md:w-[200px]">
               <WorldImage world={world} />
             </div>
             <ImageEditor

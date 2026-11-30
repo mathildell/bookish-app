@@ -13,7 +13,7 @@ import { ClearIcon, SparklesIcon, TrashIcon, WorldIcon } from "@/components/icon
 
 // Round icon buttons of the selection rail — identical to the characters page's rail.
 const ACTION_BTN =
-  "flex h-12 w-12 items-center justify-center bg-card shadow-sm shadow-border hover:shadow-md rounded-full text-base leading-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
+  "flex h-12 w-12 max-md:h-10 max-md:w-10 items-center justify-center bg-card shadow-sm shadow-border hover:shadow-md rounded-full text-base leading-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
 
 // The fixed rail floats RAIL_GAP right of the card grid, never closer than RAIL_EDGE
 // to the viewport edge. RAIL_WIDTH mirrors the rail's own width (48px chip + px-2).
@@ -83,10 +83,10 @@ export default function WorldsPage() {
         <SearchBar value={query} onChange={setQuery} placeholder="Search world names and premises…" />
       </NavSearchPortal>
 
-      <section className="grid grid-cols-[240px_1fr] gap-6">
+      <section className="grid grid-cols-[240px_1fr] gap-6 max-md:grid-cols-1 max-md:gap-0">
         {/* Sidebar — sticks below the nav, like the characters page */}
         <aside
-          className="sticky self-start overflow-y-auto pr-2 pb-8 pt-4 space-y-5"
+          className="sticky self-start overflow-y-auto pr-2 pb-8 pt-4 space-y-5 max-md:static max-md:max-h-none! max-md:pr-0 max-md:pb-2 max-md:grid max-md:grid-cols-2 max-md:gap-3 max-md:space-y-0"
           style={{ top: 65, maxHeight: "calc(100vh - 77px)" }}
         >
           <section>
@@ -120,7 +120,7 @@ export default function WorldsPage() {
           </section>
         </aside>
 
-        <div ref={gridRef} className="min-w-0 pb-16 pl-1 pr-8 pt-6">
+        <div ref={gridRef} className="min-w-0 pb-16 pl-1 pr-8 pt-6 max-md:px-0 max-md:pt-4 max-md:pb-28">
           {isError && (
             <div className="py-12 text-center text-red-500">Couldn&apos;t load worlds. Is the API running?</div>
           )}
@@ -158,8 +158,8 @@ export default function WorldsPage() {
 
       {/* Selection rail — same floating column of round buttons as the characters page. */}
       {selectedIds.length > 0 && (
-        <aside className="fixed top-1/2 z-[55] -translate-y-1/2" style={{ left: railLeft ?? undefined }}>
-          <div className="flex flex-col items-center gap-2.5 rounded-xl bg-background/50 px-2 py-4 shadow-sm shadow-border backdrop-blur-md">
+        <aside className="fixed top-1/2 z-[55] -translate-y-1/2 max-md:top-auto max-md:bottom-3 max-md:left-1/2! max-md:-translate-x-1/2 max-md:translate-y-0" style={{ left: railLeft ?? undefined }}>
+          <div className="flex flex-col items-center gap-2.5 rounded-xl bg-background/50 px-2 py-4 shadow-sm shadow-border backdrop-blur-md max-md:flex-row max-md:gap-1.5 max-md:bg-background/80 max-md:px-2 max-md:py-2">
             <Tooltip label={`Write with ${selectedLabel}`} placement="left">
               <Link
                 href={{ pathname: "/write", query: { worlds: selectedIds.join(",") } }}
@@ -186,7 +186,7 @@ export default function WorldsPage() {
               </button>
             </Tooltip>
 
-            <div className="my-1.5 h-px w-8 bg-border" />
+            <div className="my-1.5 h-px w-8 bg-border max-md:mx-0.5 max-md:my-0 max-md:h-8 max-md:w-px" />
 
             <Tooltip label="Clear selection" placement="left">
               <button
