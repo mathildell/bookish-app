@@ -118,7 +118,19 @@ export function fetchBooks(
     sort,
     tags,
     list_id,
-  }: { query?: string; status?: string; indexed?: boolean | null; sort?: string; tags?: string[]; list_id?: number } = {}
+    saved_search,
+    facets,
+  }: {
+    query?: string;
+    status?: string;
+    indexed?: boolean | null;
+    sort?: string;
+    tags?: string[];
+    list_id?: number;
+    saved_search?: string;
+    /** {facet: [values]}: every facet must match, any value within one. */
+    facets?: Record<string, string[]>;
+  } = {}
 ): Promise<BooksListResponse> {
   const params = qs({
     offset: page * pageSize,
@@ -129,8 +141,16 @@ export function fetchBooks(
     sort,
     selected_tags: tags?.length ? tags.join(",") : undefined,
     list_id,
+    saved_search,
+    facets: facetsParam(facets),
   });
   return request(`/books${params}`, { error: "Failed to fetch books", timeoutMs: 30_000 });
+}
+
+/** The facets as JSON, without empty selections; undefined when nothing is picked. */
+function facetsParam(facets?: Record<string, string[]>): string | undefined {
+  const picked = Object.entries(facets ?? {}).filter(([, values]) => values.length > 0);
+  return picked.length ? JSON.stringify(Object.fromEntries(picked)) : undefined;
 }
 
 export function fetchBook(id: number): Promise<BookDetail> {
@@ -331,6 +351,32 @@ export function deleteList(id: number): Promise<void> {
 
 export function useBookLists() {
   return useQuery({ queryKey: ["bookLists"], queryFn: fetchLists });
+}
+
+// ----- Calibre saved searches (read-only filters) -----
+
+/** A Calibre saved search; `error` is set when the app can't evaluate its query. */
+export type SavedSearch = {
+  name: string;
+  query: string;
+  book_ids: number[];
+  error: string | null;
+  /** Hidden from the sidebar (an app preference; Calibre is untouched). */
+  hidden: boolean;
+};
+
+/** Every saved search, in the sidebar's saved order. */
+export function fetchSavedSearches(): Promise<SavedSearch[]> {
+  return request("/saved-searches", { error: "Failed to fetch saved searches", timeoutMs: 30_000 });
+}
+
+/** Persist the sidebar's order and hidden set, both by search name. */
+export function saveSavedSearchLayout(order: string[], hidden: string[]): Promise<unknown> {
+  return request("/saved-searches/layout", {
+    method: "PUT",
+    body: { order, hidden },
+    error: "Failed to save saved-search layout",
+  });
 }
 
 // ----- Character lists (a cast — never the same thing as a book list) -----

@@ -33,6 +33,7 @@ class BookDetail(BookCard):
     characters: list[str] = []
     sex_themes: list[str] = []
     goodreads_id: Optional[str] = None
+    formats: list[str] = []  # downloadable file formats, e.g. ["EPUB", "PDF"]
     word_count: Optional[int] = None
     page_count: Optional[int] = None
     date_added: Optional[str] = None
@@ -70,6 +71,21 @@ class ChatRequest(BaseModel):
 # --------------------------------------------------------------------------- #
 # Lists                                                                       #
 # --------------------------------------------------------------------------- #
+
+class SavedSearch(BaseModel):
+    """A Calibre saved search, evaluated against the library. Read-only."""
+    name: str
+    query: str
+    book_ids: list[int] = []
+    error: Optional[str] = None
+    hidden: bool = False
+
+
+class SavedSearchLayout(BaseModel):
+    """How the sidebar shows saved searches, by name: their order and which are hidden."""
+    order: list[str] = []
+    hidden: list[str] = []
+
 
 class BookList(BaseModel):
     """A user-created list of books."""

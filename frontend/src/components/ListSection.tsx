@@ -8,7 +8,13 @@ import { CancelIcon, EditIcon, TrashIcon, ValidateIcon } from "@/components/icon
 export const LIST_ICON =
   "flex h-6 w-6 flex-shrink-0 cursor-pointer items-center justify-center rounded-full text-xs leading-none transition-colors bg-background hover:bg-highlight hover:text-background";
 
-export type ListSectionItem = { id: number; name: string; ids: number[] };
+export type ListSectionItem = {
+  id: number;
+  name: string;
+  ids: number[];
+  /** Drawn faded, e.g. a saved search hidden from the sidebar. */
+  muted?: boolean;
+};
 
 export type ListSectionProps = {
   title: string;
@@ -20,9 +26,16 @@ export type ListSectionProps = {
   onPick: (id: number | null) => void;
   /** Query key to invalidate after a create, rename or delete. */
   queryKey: readonly unknown[];
-  onCreate: (name: string) => Promise<unknown>;
-  onRename: (id: number, name: string) => Promise<unknown>;
-  onDelete: (id: number) => Promise<unknown>;
+  /** Omit all three for a read-only section (no create, rename or delete). */
+  onCreate?: (name: string) => Promise<unknown>;
+  onRename?: (id: number, name: string) => Promise<unknown>;
+  onDelete?: (id: number) => Promise<unknown>;
+  /** Shown when there are no lists; defaults to the "create one" hint. */
+  emptyText?: string;
+  /** Show "N books" under each name and in the active notice (default true). */
+  showCount?: boolean;
+  /** Rendered at the right of the section title (e.g. an edit toggle). */
+  headerAction?: ReactNode;
   /** Optional per-row shortcut rendered before rename/delete (💬, ✨). */
   shortcut?: (list: ListSectionItem) => ReactNode;
 };
@@ -47,6 +60,9 @@ export default function ListSection({
   onRename,
   onDelete,
   shortcut,
+  emptyText = "No lists yet. Click below to create one.",
+  showCount = true,
+  headerAction,
 }: ListSectionProps) {
   const queryClient = useQueryClient();
 
@@ -62,7 +78,8 @@ export default function ListSection({
 
   // Create and rename share one payload shape, so the same inline form can drive both.
   const createMut = useMutation({
-    mutationFn: ({ name }: UpsertVars) => onCreate(name),
+    mutationFn: ({ name }: UpsertVars) =>
+      onCreate ? onCreate(name) : Promise.reject(new Error("This section is read-only")),
     onSuccess: () => {
       setCreating(false);
       setCreateName("");
@@ -73,7 +90,8 @@ export default function ListSection({
   const renameMut = useMutation({
     mutationFn: ({ id, name }: UpsertVars) => {
       // Renaming only starts from an existing row, so the id is always present.
-      return id === null ? Promise.reject(new Error("Rename needs a list id")) : onRename(id, name);
+      if (id === null || !onRename) return Promise.reject(new Error("Rename needs a list id"));
+      return onRename(id, name);
     },
     onSuccess: () => {
       setEditingId(null);
@@ -82,7 +100,8 @@ export default function ListSection({
   });
 
   const deleteMut = useMutation({
-    mutationFn: (id: number) => onDelete(id),
+    mutationFn: (id: number) =>
+      onDelete ? onDelete(id) : Promise.reject(new Error("This section is read-only")),
     onSuccess: (_data, id) => {
       // Deleting the list you are filtered by would leave a phantom view.
       if (activeListId === id) onPick(null);
@@ -95,7 +114,7 @@ export default function ListSection({
   const ListItem = ({ list }: { list: ListSectionItem }) => (
     <div
       key={list.id}
-      className="bg-white my-2 mx-0.5 rounded-md"
+      className={`bg-white my-2 mx-0.5 rounded-md ${list.muted ? "opacity-50" : ""}`}
     >
       <div className={`flex items-center justify-between rounded-md px-2 py-1.5 gap-1 transition-colors hover:ring-2 hover:ring-accent ${
         activeListId === list.id
@@ -115,15 +134,18 @@ export default function ListSection({
             >
               {list.name}
             </p>
-            <p className="text-xs text-muted">
-              {list.ids.length} {unit}
-              {list.ids.length === 1 ? "" : "s"}
-            </p>
+            {showCount && (
+              <p className="text-xs text-muted">
+                {list.ids.length} {unit}
+                {list.ids.length === 1 ? "" : "s"}
+              </p>
+            )}
           </div>
         </button>
 
         <span className="flex gap-1">
           {shortcut?.(list)}
+          {onRename && (
           <button
             type="button"
             title="Rename"
@@ -135,6 +157,8 @@ export default function ListSection({
           >
             <EditIcon />
           </button>
+          )}
+          {onDelete && (
           <button
             type="button"
             title="Delete"
@@ -143,6 +167,7 @@ export default function ListSection({
           >
             <TrashIcon />
           </button>
+          )}
         </span>
       </div>
     </div>
@@ -197,13 +222,16 @@ export default function ListSection({
   
   return (
     <section>
-      <label className="text-xs font-semibold uppercase text-muted mb-1 block">{title}</label>
+      <div className="mb-1 flex items-center justify-between">
+        <label className="text-xs font-semibold uppercase text-muted block">{title}</label>
+        {headerAction}
+      </div>
 
       {isLoading && <p className="px-2 text-xs text-muted">Loading lists…</p>}
 
       {!isLoading && (!lists || lists.length === 0) && (
         <p className="px-2 text-xs text-muted leading-relaxed">
-          No lists yet. Click below to create one.
+          {emptyText}
         </p>
       )}
 
@@ -231,14 +259,21 @@ export default function ListSection({
         <div className="bg-white mt-2 rounded-lg">
           <div className="px-3 py-2 rounded-lg bg-accent/20 border border-accent">
             <p className="text-xs leading-relaxed">
-              Showing <strong>{activeList.ids.length}</strong> {unit}
-              {activeList.ids.length === 1 ? "" : "s"} in <strong>&quot;{activeList.name}&quot;</strong>
+              {showCount ? (
+                <>
+                  Showing <strong>{activeList.ids.length}</strong> {unit}
+                  {activeList.ids.length === 1 ? "" : "s"} in{" "}
+                </>
+              ) : (
+                <>Showing </>
+              )}
+              <strong>&quot;{activeList.name}&quot;</strong>
             </p>
           </div>
         </div>
       )}
 
-      {creating ? (
+      {!onCreate ? null : creating ? (
         <UpsertForm 
             name={createName}
             setfunc={setCreateName}

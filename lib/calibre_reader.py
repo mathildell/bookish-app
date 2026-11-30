@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import threading
@@ -226,6 +227,53 @@ class CalibreReader:
         )
         return sorted(r["value"] for r in rows)
 
+    def get_facets(self) -> dict[str, list[tuple[str, int]]]:
+        """{facet: [(value, book count)]} for each multi-valued column in _MULTI_COLUMNS.
+
+        Values are alphabetical, except enumerations (time period), which keep the
+        order defined in Calibre, since that order means something (oldest first).
+        """
+        enum_order: dict[int, list[str]] = {}
+        for r in self._rows("SELECT id, datatype, display FROM custom_columns"):
+            if r["datatype"] == "enumeration":
+                try:
+                    enum_order[int(r["id"])] = json.loads(r["display"] or "{}").get("enum_values", [])
+                except ValueError:
+                    pass
+
+        facets: dict[str, list[tuple[str, int]]] = {}
+        for key, column in self._MULTI_COLUMNS.items():
+            rows = self._rows(
+                f"SELECT v.value, COUNT(*) AS n FROM custom_column_{column} v "
+                f"JOIN books_custom_column_{column}_link l ON l.value = v.id GROUP BY v.id",
+                optional=True,
+            )
+            values = [(str(r["value"]), int(r["n"])) for r in rows if r["value"]]
+            order = enum_order.get(column)
+            if order:
+                rank = {v: i for i, v in enumerate(order)}
+                values.sort(key=lambda vc: (rank.get(vc[0], len(rank)), vc[0].casefold()))
+            else:
+                values.sort(key=lambda vc: vc[0].casefold())
+            facets[key] = values
+        return facets
+
+    def books_with_any(self, facet: str, values: list[str]) -> set[int]:
+        """Ids of books having at least one of *values* in the facet's column."""
+        column = self._MULTI_COLUMNS.get(facet)
+        if column is None or not values:
+            return set()
+        return {
+            r["book"]
+            for r in self._rows(
+                f"SELECT l.book FROM books_custom_column_{column}_link l "
+                f"JOIN custom_column_{column} v ON l.value = v.id "
+                f"WHERE v.value IN ({_placeholders(values)})",
+                values,
+                optional=True,
+            )
+        }
+
     def get_covers_batch(self, calibre_ids: list[int]) -> dict[int, Optional[str]]:
         """{calibre_id: cover path or None} — call only for books being drawn."""
         if not calibre_ids:
@@ -325,6 +373,92 @@ class CalibreReader:
         ]
 
     # ------------------------------------------------------------------ #
+    # Saved searches                                                     #
+    # ------------------------------------------------------------------ #
+
+    def get_saved_searches(self) -> dict[str, str]:
+        """{name: Calibre search expression} from the library's preferences."""
+        row = self._exec("SELECT val FROM preferences WHERE key = 'saved_searches'").fetchone()
+        if not row or not row["val"]:
+            return {}
+        try:
+            data = json.loads(row["val"])
+        except ValueError:
+            logger.warning("Unreadable saved_searches preference")
+            return {}
+        return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
+
+    # Calibre datatype -> calibre_search field kind. Composite, bool and series
+    # columns are left out: a search on them raises "unsupported field".
+    _SEARCH_KINDS = {
+        "text": "text",
+        "enumeration": "text",
+        "comments": "text",
+        "int": "number",
+        "float": "number",
+        "rating": "rating",
+        "datetime": "date",
+    }
+
+    def get_search_snapshot(self) -> tuple[dict[int, dict[str, list]], dict[str, str]]:
+        """Every searchable field of every book, for calibre_search.
+
+        Returns ({book id: {field: [values]}}, {field: kind}). About one query per
+        column, so a whole saved-search pass costs ~20 queries.
+        """
+        snapshot: dict[int, dict[str, list]] = {}
+        kinds: dict[str, str] = {}
+
+        def add(field: str, kind: str, rows: Iterable[tuple[int, object]], convert=None) -> None:
+            kinds[field] = kind
+            for book, value in rows:
+                if value is None or value == "":
+                    continue
+                if convert is not None:
+                    value = convert(value)
+                    if value is None:
+                        continue
+                snapshot.setdefault(book, {}).setdefault(field, []).append(value)
+
+        books = self._rows("SELECT id, title FROM books")
+        for r in books:
+            snapshot[r["id"]] = {}
+        add("title", "text", ((r["id"], r["title"]) for r in books))
+
+        def pairs(sql: str):
+            return ((r[0], r[1]) for r in self._rows(sql, optional=True))
+
+        add("authors", "text", pairs(
+            "SELECT l.book, a.name FROM books_authors_link l JOIN authors a ON l.author=a.id"))
+        add("tags", "text", pairs(
+            "SELECT l.book, t.name FROM books_tags_link l JOIN tags t ON l.tag=t.id"))
+        add("series", "text", pairs(
+            "SELECT l.book, s.name FROM books_series_link l JOIN series s ON l.series=s.id"))
+        add("publisher", "text", pairs(
+            "SELECT l.book, p.name FROM books_publishers_link l JOIN publishers p ON l.publisher=p.id"))
+        add("rating", "rating", pairs(
+            "SELECT l.book, r.rating FROM books_ratings_link l JOIN ratings r ON l.rating=r.id "
+            "WHERE r.rating > 0"))
+
+        for col in self._rows("SELECT id, label, datatype, normalized FROM custom_columns"):
+            kind = self._SEARCH_KINDS.get(col["datatype"])
+            if kind is None:
+                continue
+            cid = int(col["id"])
+            if col["normalized"]:
+                sql = (f"SELECT l.book, v.value FROM books_custom_column_{cid}_link l "
+                       f"JOIN custom_column_{cid} v ON l.value=v.id")
+            else:
+                sql = f"SELECT book, value FROM custom_column_{cid}"
+            convert = self._ts if kind == "date" else None
+            if kind == "rating":
+                # Calibre treats a zero rating as "no rating".
+                convert = lambda v: v if float(v) > 0 else None  # noqa: E731
+            add(f"#{col['label'].lower()}", kind, pairs(sql), convert)
+
+        return snapshot, kinds
+
+    # ------------------------------------------------------------------ #
     # Full record for one book                                           #
     # ------------------------------------------------------------------ #
 
@@ -359,6 +493,25 @@ class CalibreReader:
             for r in rows:
                 found[int(r["id"])] = {"title": r["title"], "authors": authors.get(r["id"], [])}
         return found
+
+    def get_book_files(self, calibre_id: int) -> dict[str, str]:
+        """{format: absolute path} of the book's files, e.g. {"EPUB": ".../Title.epub"}.
+
+        Calibre's ORIGINAL_* backups (kept after a conversion) are left out; only
+        files that exist on disk are listed.
+        """
+        row = self._exec("SELECT path FROM books WHERE id = ?", (calibre_id,)).fetchone()
+        if not row:
+            return {}
+        files: dict[str, str] = {}
+        for r in self._rows("SELECT format, name FROM data WHERE book = ? ORDER BY format", (calibre_id,)):
+            fmt = str(r["format"]).upper()
+            if fmt.startswith("ORIGINAL_"):
+                continue
+            path = os.path.join(self.library_root, str(row["path"]), f"{r['name']}.{fmt.lower()}")
+            if os.path.isfile(path):
+                files[fmt] = path
+        return files
 
     def get_book_by_id(self, calibre_id: int) -> Optional[BookRecord]:
         row = self._exec(

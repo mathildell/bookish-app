@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import logging
 from datetime import datetime
 from pathlib import Path
@@ -17,6 +18,7 @@ from pydantic import BaseModel
 from backend import dependencies as deps
 from backend import images
 from backend.schemas import BookCard, BookDetail, BooksListResponse
+from backend.routers import saved_searches
 from backend.storage import book_lists
 from lib.calibre_reader import CardRow
 
@@ -90,6 +92,21 @@ def _matches_query(card: CardRow, needle: str, tag_hits: set[int]) -> bool:
 # Library grid                                                                #
 # --------------------------------------------------------------------------- #
 
+def _parse_facets(raw: Optional[str]) -> dict[str, list[str]]:
+    """The `facets` query param as {facet: [values]}; 400 when it isn't that shape."""
+    if not raw:
+        return {}
+    try:
+        data = json.loads(raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="facets must be JSON") from exc
+    if not isinstance(data, dict) or not all(
+        isinstance(v, list) and all(isinstance(x, str) for x in v) for v in data.values()
+    ):
+        raise HTTPException(status_code=400, detail="facets must map names to lists of strings")
+    return {str(k): v for k, v in data.items() if v}
+
+
 @router.get("/books", response_model=BooksListResponse)
 def list_books(
     query: str = Query("", description="Search title, author, series or tag"),
@@ -98,6 +115,12 @@ def list_books(
     sort: str = Query("date_added_desc", description="Sort field and direction"),
     selected_tags: Optional[str] = Query(None, description="Comma-separated tags or genres"),
     list_id: Optional[int] = Query(None, description="Only books in this saved list"),
+    saved_search: Optional[str] = Query(None, description="Only books matching this Calibre saved search"),
+    facets: Optional[str] = Query(
+        None,
+        description='JSON {facet: [values]}, e.g. {"genres": ["Fantasy.High"]}. '
+        "A book must match every facet, and any one value within a facet.",
+    ),
     offset: int = Query(0),
     limit: int = Query(30),
 ):
@@ -131,6 +154,12 @@ def list_books(
     if list_id is not None:
         saved = book_lists.get(list_id)
         members = set(saved.get("book_ids", [])) if saved else set()
+        cards = [c for c in cards if c.calibre_id in members]
+    if saved_search:
+        matches = saved_searches.matching_ids(reader, saved_search)
+        cards = [c for c in cards if c.calibre_id in matches]
+    for facet, values in _parse_facets(facets).items():
+        members = reader.books_with_any(facet, values)
         cards = [c for c in cards if c.calibre_id in members]
 
     wanted_tags = {t.strip().lower() for t in (selected_tags or "").split(",") if t.strip()}
@@ -188,14 +217,23 @@ def list_books(
 
 @router.get("/books/filters/metadata")
 def get_filter_metadata():
-    """Every reading status, for the filter dropdown."""
+    """Every reading status, plus each facet's values with book counts."""
     reader = deps.get_reader()
     if reader is None:
-        return {"statuses": []}
+        return {"statuses": [], "facets": {}}
     try:
-        return {"statuses": reader.get_statuses()}
+        statuses = reader.get_statuses()
     except Exception:
-        return {"statuses": []}
+        statuses = []
+    try:
+        facets = {
+            key: [{"value": v, "count": n} for v, n in values]
+            for key, values in reader.get_facets().items()
+        }
+    except Exception:
+        logger.warning("Failed to load facet values", exc_info=True)
+        facets = {}
+    return {"statuses": statuses, "facets": facets}
 
 
 @router.get("/books/titles")
@@ -237,6 +275,24 @@ def get_cover_collage(ids: str = Query("", description="Comma-separated Calibre 
     return FileResponse(target, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
 
 
+def _book_formats(calibre_id: int) -> list[str]:
+    try:
+        return list(deps.require_reader().get_book_files(calibre_id))
+    except Exception:
+        logger.warning("Could not list files for book %s", calibre_id, exc_info=True)
+        return []
+
+
+@router.get("/books/{calibre_id}/download/{fmt}")
+def download_book(calibre_id: int, fmt: str):
+    """The book's file in *fmt* (EPUB, PDF, …) as an attachment, read from the Calibre library."""
+    files = deps.require_reader().get_book_files(calibre_id)
+    path = files.get(fmt.upper())
+    if path is None:
+        raise HTTPException(status_code=404, detail=f"No {fmt.upper()} file for this book")
+    return FileResponse(path, filename=Path(path).name, media_type="application/octet-stream")
+
+
 @router.get("/books/{calibre_id}", response_model=BookDetail)
 def get_book(calibre_id: int):
     """Full metadata for one book, plus its Obsidian review if there is one."""
@@ -259,6 +315,7 @@ def get_book(calibre_id: int):
         characters=rec.characters,
         sex_themes=rec.sex_themes,
         goodreads_id=rec.goodreads_id,
+        formats=_book_formats(rec.calibre_id),
         word_count=rec.word_count,
         page_count=rec.page_count,
         date_added=_fmt_date(rec.date_added),

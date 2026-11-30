@@ -21,6 +21,8 @@ export interface BookDetail extends BookCard {
   characters: string[];
   sex_themes: string[];
   goodreads_id?: string | null;
+  /** File formats that can be downloaded, e.g. ["EPUB"]. */
+  formats?: string[];
   goodreads_rating?: number | null;
   word_count?: number | null;
   page_count?: number | null;
@@ -73,6 +75,14 @@ export interface ArcBook {
 
 // Filter metadata
 
+export interface FacetValue {
+  value: string;
+  /** Books with this value, across the whole library. */
+  count: number;
+}
+
 export interface FilterMetadata {
   statuses: string[];
+  /** Values of each facet column: genres, time_period, tropes, sex_themes, characters. */
+  facets: Record<string, FacetValue[]>;
 }

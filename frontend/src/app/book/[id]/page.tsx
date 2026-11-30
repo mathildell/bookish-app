@@ -8,7 +8,12 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { indexBook, unindexBook, writeObsidianReview, fetchSettingsSummary } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
-import { WorldIcon, CharacterIcon, ChatIcon } from "@/components/icons";
+import { WorldIcon, CharacterIcon, ChatIcon, EyeIcon } from "@/components/icons";
+import DownloadButton from "@/components/DownloadButton";
+import dynamic from "next/dynamic";
+
+// The reader pulls in epub.js, so it only loads once someone opens a book.
+const EpubReader = dynamic(() => import("@/components/EpubReader"), { ssr: false });
 
 /* Calibre is READ-ONLY — the app must never write to the Calibre database.
    All note/field mutations go only to Obsidian review files or local state. */
@@ -22,7 +27,7 @@ function withAlpha(hex: string, alpha: string) {
   return /^#[0-9a-fA-F]{6}$/.test(hex) ? `${hex}${alpha}` : undefined;
 }
 
-// Shared look for the external-link chips (Goodreads, Calibre).
+// Shared look for the link chips (Goodreads, Calibre, downloads).
 const LINK_CHIP =
   "rounded-lg bg-card hover:bg-highlight hover:text-background px-3 py-1.5 text-xs font-medium transition-colors";
 
@@ -57,6 +62,7 @@ function BookDetailContent({ book }: { book: BookDetail }) {
     queryKey: ["settings", "summary"],
     queryFn: fetchSettingsSummary,
   });
+  const [reading, setReading] = useState(false);
   const genreColors = settings?.genre_colors;
   // Configured library URL; a trailing "&" would double up with the book_id we append.
   const calibreUrl = (settings?.calibre_url ?? "").trim().replace(/&+$/, "");
@@ -91,6 +97,8 @@ function BookDetailContent({ book }: { book: BookDetail }) {
 
   return (
     <div className="grid grid-cols-4 gap-8 pt-4 max-md:grid-cols-1 max-md:gap-6">
+      {reading && <EpubReader bookId={book.id} title={book.title} onClose={() => setReading(false)} />}
+
       {/* Left: cover + metadata */}
       <div className="col-span-1 space-y-4">
         <div className="rounded-xl overflow-hidden shadow-lg bg-card w-full max-w-xs mx-auto max-md:max-w-[200px]">
@@ -209,7 +217,7 @@ function BookDetailContent({ book }: { book: BookDetail }) {
         )}
 
         {/* External links */}
-        {(book.goodreads_id || calibreUrl) && (
+        {(book.goodreads_id || calibreUrl || (book.formats?.length ?? 0) > 0) && (
           <div className="flex flex-wrap gap-2">
             {book.goodreads_id && (
               <a
@@ -233,6 +241,17 @@ function BookDetailContent({ book }: { book: BookDetail }) {
                 Calibre ↗
               </a>
             )}
+            {book.formats?.includes("EPUB") && (
+              <button
+                type="button"
+                onClick={() => setReading(true)}
+                title="Read this book here"
+                className={`${LINK_CHIP} inline-flex cursor-pointer items-center gap-1`}
+              >
+                Read <EyeIcon className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <DownloadButton bookId={book.id} formats={book.formats ?? []} className={LINK_CHIP} />
           </div>
         )}
 

@@ -15,6 +15,8 @@ interface Props {
   indexed: boolean | null;
   sort: SortOption;
   listId?: number | null;
+  savedSearch?: string | null;
+  facets?: Record<string, string[]>;
   totalRef?: React.MutableRefObject<number>;
   indexedRef?: React.MutableRefObject<number>;
   indexedUnknownRef?: React.MutableRefObject<boolean>;
@@ -26,11 +28,11 @@ interface Props {
   bookMetaRef?: React.MutableRefObject<Record<number, { title: string; indexed: boolean }>>;
 }
 
-export default function BookGrid({ query, status, indexed, sort, listId, totalRef, indexedRef, indexedUnknownRef, selectedIds = [], onToggleSelect, indexingId, bookMetaRef }: Props) {
+export default function BookGrid({ query, status, indexed, sort, listId, savedSearch, facets, totalRef, indexedRef, indexedUnknownRef, selectedIds = [], onToggleSelect, indexingId, bookMetaRef }: Props) {
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError, error, refetch } = useInfiniteQuery<BooksListResponse>({
-    queryKey: ["books", query, status, indexed, sort, listId],
+    queryKey: ["books", query, status, indexed, sort, listId, savedSearch, facets],
     initialPageParam: 0,
     getNextPageParam: (lastPage) => {
       const totalCardsLoaded = lastPage.offset + lastPage.cards.length;
@@ -38,7 +40,7 @@ export default function BookGrid({ query, status, indexed, sort, listId, totalRe
     },
     queryFn: async ({ pageParam }) => {
       const pageNum = typeof pageParam === "number" ? Math.floor(pageParam / PAGE_SIZE) : 0;
-      return fetchBooks(pageNum, PAGE_SIZE, { query, status: status ?? undefined, indexed: indexed ?? undefined, sort, list_id: listId ?? undefined });
+      return fetchBooks(pageNum, PAGE_SIZE, { query, status: status ?? undefined, indexed: indexed ?? undefined, sort, list_id: listId ?? undefined, saved_search: savedSearch ?? undefined, facets });
     },
     staleTime: 10_000,
   });

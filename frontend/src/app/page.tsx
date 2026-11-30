@@ -76,6 +76,8 @@ export default function LibraryPage() {
     indexed: null,
     sort: "date_added_desc",
     listId: null,
+    savedSearch: null,
+    facets: {},
   });
 
   const totalRef = useRef(0);
@@ -351,6 +353,8 @@ export default function LibraryPage() {
             indexed={filters.indexed}
             sort={filters.sort}
             listId={filters.listId}
+            savedSearch={filters.savedSearch}
+            facets={filters.facets}
             totalRef={totalRef as React.MutableRefObject<number>}
             indexedRef={indexedRef as React.MutableRefObject<number>}
             indexedUnknownRef={indexedUnknownRef as React.MutableRefObject<boolean>}
