@@ -115,7 +115,7 @@ models run on your own Ollama host, and user data lives in plain files under `da
 ## Architecture
 
 ```
- Browser ──► Next.js (frontend/, :3000) ──/api/*──► FastAPI (backend/, :8000)
+ Browser ──► Next.js (frontend/, :5501) ──/api/*──► FastAPI (backend/, :5502)
                                                        │
             ┌──────────────────────┬───────────────────┼──────────────────────┐
             ▼                      ▼                   ▼                      ▼
@@ -221,7 +221,7 @@ ingestion:
 ## Running
 
 ```bash
-./restart.sh                 # (re)start backend on :8000 and frontend on :3000
+./restart.sh                 # (re)start backend on :5502 and frontend on :5501
 ./restart.sh --stop-only     # stop both
 ./restart.sh --clear-cache   # also wipe __pycache__ and .next/cache
 ```
@@ -230,13 +230,13 @@ Or by hand:
 
 ```bash
 source .venv/bin/activate
-uvicorn backend.main:app --reload --port 8000
+uvicorn backend.main:app --reload --port 5502
 cd frontend && npm run dev
 ```
 
-(without activation: `.venv/bin/python -m uvicorn backend.main:app --reload --port 8000`)
+(without activation: `.venv/bin/python -m uvicorn backend.main:app --reload --port 5502`)
 
-Then open <http://localhost:3000>. Index a few books (card **Index** button, or select several
+Then open <http://localhost:5501>. Index a few books (card **Index** button, or select several
 and use the rail) before chatting with them or extracting characters.
 
 To index a whole library unattended: `./init_run.sh` (runs `init_index.py`, logging to
@@ -247,7 +247,8 @@ To index a whole library unattended: `./init_run.sh` (runs `init_index.py`, logg
 Settings are read from `config.yaml`, falling back to environment variables for a few keys
 (`CALIBRE_DB`, `OBSIDIAN_VAULT`, `CHAT_MODEL`, `EMBED_MODEL`), then to built-in defaults.
 Relative paths are resolved from the project root. The frontend reaches the backend at
-`http://localhost:8000` (rewrites) or `BACKEND_API_URL` (streaming route handlers).
+`BACKEND_API_URL` (default `http://127.0.0.1:5502`), for both the `/api` rewrites and the
+streaming route handlers. Ports: frontend **5501**, backend **5502**.
 
 > Changing the **embedding model** requires re-embedding the index
 > (`scripts/reembed_to_model.py`) — a ChromaDB collection is tied to one vector size.
@@ -256,7 +257,7 @@ Relative paths are resolved from the project root. The frontend reaches the back
 
 ## API reference
 
-All routes are under `/api`. Interactive docs: <http://localhost:8000/docs>.
+All routes are under `/api`. Interactive docs: <http://localhost:5502/docs>.
 
 | Method | Path | Description |
 |---|---|---|

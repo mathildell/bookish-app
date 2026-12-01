@@ -1,6 +1,6 @@
 """FastAPI entry point for BookishApp.
 
-    uvicorn backend.main:app --reload --port 8000
+    uvicorn backend.main:app --reload --port 5502
 """
 
 import logging

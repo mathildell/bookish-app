@@ -6,6 +6,8 @@ import type { ArcBook } from "@/types/book";
 import Link from "next/link";
 import { useState } from "react";
 import { fmtDate } from "@/lib/format";
+import NavSearchPortal from "@/components/NavSearchPortal";
+import SearchBar from "@/components/SearchBar";
 
 const sortModes = ["deadline ↑", "deadline ↓", "overdue first"] as const;
 
@@ -28,13 +30,27 @@ function isPastDeadline(iso?: string | null) {
 
 export default function ArcTrackerPage() {
   const [sortMode, setSortMode] = useState<(typeof sortModes)[number]>("deadline ↓");
+  const [query, setQuery] = useState("");
 
   const { data: arcs, isLoading } = useQuery({
     queryKey: ["arcs"],
     queryFn: fetchArcs,
   });
 
-  if (isLoading) return <div className="text-foreground py-8">Loading…</div>;
+  // The navbar search stays put while the list loads.
+  const search = (
+    <NavSearchPortal>
+      <SearchBar value={query} onChange={setQuery} placeholder="Search ARC titles and authors…" debounceMs={0} />
+    </NavSearchPortal>
+  );
+
+  if (isLoading)
+    return (
+      <>
+        {search}
+        <div className="text-foreground py-8">Loading…</div>
+      </>
+    );
 
   // Sort by the actual NetGalley date; ARCs without a deadline go last
   const sorted = [...(arcs || [])].sort((a: ArcBook, b: ArcBook) => {
@@ -60,13 +76,23 @@ export default function ArcTrackerPage() {
     }
   });
 
-  // Counters
+  // Counters cover every ARC; the search only narrows the list below them.
   const total = sorted.length;
   const overdueCount = sorted.filter((a) => a.overdue).length;
   const unreviewed = total - sorted.filter((a) => a.has_review).length;
 
+  const needle = query.trim().toLowerCase();
+  const shown = needle
+    ? sorted.filter(
+        (a) =>
+          a.title.toLowerCase().includes(needle) ||
+          (a.authors ?? []).some((name) => name.toLowerCase().includes(needle))
+      )
+    : sorted;
+
   return (
     <div className="space-y-6 pt-6">
+      {search}
       <h1 className="text-2xl font-bold tracking-tight">ARC Tracker</h1>
       <p className="text-sm -mt-4">
         Track Advance Reader Copies: deadlines, review status, and quick-glance metrics.
@@ -105,9 +131,11 @@ export default function ArcTrackerPage() {
       {/* ARC list */}
       {!sorted.length ? (
         <div className="text-center py-12">No ARCs in your library.</div>
+      ) : !shown.length ? (
+        <div className="text-center py-12 text-muted">No ARCs match “{query.trim()}”.</div>
       ) : (
         <div className="space-y-3">
-          {sorted.map((arc: ArcBook) => {
+          {shown.map((arc: ArcBook) => {
             const doneAndLate = arc.has_review && isPastDeadline(arc.netgalley_deadline);
             return (
               <Link
@@ -137,7 +165,7 @@ export default function ArcTrackerPage() {
                       <span>Due: {fmtDate(arc.netgalley_deadline)}</span>
                     )}
                     {arc.has_notes && <span>✔ Notes</span>}
-                    {arc.has_review && <span>🗒 Obsidian</span>}
+                    {arc.has_review && <span>✔ Review</span>}
                   </div>
                 </div>
 

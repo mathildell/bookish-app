@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbo",
+    "dev": "next dev --turbo --port 5501",
     "build": "next build",
-    "start": "next start",
+    "start": "next start --port 5501",
     "lint": "next lint"
   },
   "dependencies": {

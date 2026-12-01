@@ -5,7 +5,7 @@
 // matched before `afterFiles` rewrites, so a handler built from `proxyStream` takes
 // over its path and pipes the backend response through unbuffered.
 
-const BACKEND = process.env.BACKEND_API_URL ?? "http://127.0.0.1:8000";
+const BACKEND = process.env.BACKEND_API_URL ?? "http://127.0.0.1:5502";
 
 const STREAM_HEADERS = {
   "Content-Type": "text/event-stream; charset=utf-8",
