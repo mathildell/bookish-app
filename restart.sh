@@ -1,16 +1,25 @@
 #!/bin/bash
-# Restart the backend (:5502) and frontend (:5501) dev servers.
+# Restart the backend (:5502) and frontend (:5501).
 #
-# Stops them the hard way: SIGTERM first, then SIGKILL for anything that ignores
-# it. A wedged uvicorn worker keeps holding its listening socket and never reacts
-# to a polite shutdown, which is what makes the next start fail with "address
-# already in use". Anything still holding the ports is killed by PID before the
-# new server is launched.
+# Two modes, picked automatically:
+#
+#   service mode   the systemd units ailib-backend and ailib-frontend exist
+#                  (the home server). Rebuilds the frontend, then restarts the
+#                  units with systemctl, so they keep starting at boot.
+#   dev mode       no such units (a development machine). Starts uvicorn
+#                  --reload and `next dev` in the background.
+#
+# Dev mode stops servers the hard way: SIGTERM first, then SIGKILL for anything
+# that ignores it. A wedged uvicorn worker keeps holding its listening socket and
+# never reacts to a polite shutdown, which is what makes the next start fail with
+# "address already in use". Anything still holding the ports is killed by PID
+# before the new server is launched.
 #
 #   ./restart.sh                    stop, then start both servers
 #   ./restart.sh --stop-only        stop both servers and exit
 #   ./restart.sh --clear-cache      also wipe caches before starting
-#   ./restart.sh --stop-only --clear-cache
+#   ./restart.sh --no-build         service mode: restart without rebuilding
+#   ./restart.sh --dev              dev mode even where the services exist
 set -uo pipefail
 
 cd "$(dirname "$0")"
@@ -18,15 +27,24 @@ mkdir -p data
 
 STOP_ONLY=0
 CLEAR_CACHE=0
+NO_BUILD=0
+FORCE_DEV=0
+SERVICES="ailib-backend ailib-frontend"
 
 usage() {
   cat <<'USAGE'
-Usage: restart.sh [--stop-only] [--clear-cache]
+Usage: restart.sh [--stop-only] [--clear-cache] [--no-build] [--dev]
 
   (no flags)      restart the backend (:5502) and frontend (:5501)
   --stop-only     stop both servers and exit; nothing is started
   --clear-cache   also delete backend/lib __pycache__ and frontend/.next/cache
+  --no-build      service mode only: restart without `npm run build` first
+  --dev           run dev servers even if the systemd services are installed
+                  (stop the services first: ./restart.sh --stop-only)
   -h, --help      show this help
+
+Service mode is used when the systemd units ailib-backend and ailib-frontend
+are installed; otherwise the dev servers are started.
 USAGE
 }
 
@@ -34,6 +52,8 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --stop-only)    STOP_ONLY=1 ;;
     --clear-cache)  CLEAR_CACHE=1 ;;
+    --no-build)     NO_BUILD=1 ;;
+    --dev)          FORCE_DEV=1 ;;
     -h|--help)      usage; exit 0 ;;
     *)
       echo "Unknown option: $1"
@@ -100,6 +120,82 @@ kill_pids() {
   kill -9 $alive 2>/dev/null || true
 }
 
+clear_caches() {
+  echo "🧹  Clearing caches..."
+  find backend lib -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+  rm -rf frontend/.next/cache 2>/dev/null || true
+}
+
+# --------------------------------------------------------- service mode -----
+
+services_installed() {
+  # `systemctl cat` fails if any of the units is missing; no sudo needed.
+  # shellcheck disable=SC2086
+  command -v systemctl >/dev/null 2>&1 && systemctl cat $SERVICES >/dev/null 2>&1
+}
+
+wait_for() {
+  # wait_for LABEL URL — poll for up to 60s.
+  local i
+  for i in $(seq 1 60); do
+    if curl -sf -m 2 -o /dev/null "$2" 2>/dev/null; then
+      echo "   $1 up after ${i}s"
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+if [ "$FORCE_DEV" = "0" ] && services_installed; then
+  echo "⚙️   systemd services found ($SERVICES): service mode"
+
+  # Dev servers left over from dev mode would hold the ports and make the
+  # services fail to start. Only dev-only command lines are matched, never the
+  # services' own processes.
+  kill_pids "dev uvicorn" "$(matching_pids 'uvicorn backend.main:app.*--reload')"
+  kill_pids "next dev"    "$(matching_pids 'next dev')"
+
+  if [ "$STOP_ONLY" = "1" ]; then
+    echo "🛑  Stopping services..."
+    # shellcheck disable=SC2086
+    sudo systemctl stop $SERVICES || exit 1
+    [ "$CLEAR_CACHE" = "1" ] && clear_caches
+    echo "✅ Stopped — $SERVICES are down (they still start at boot)"
+    exit 0
+  fi
+
+  [ "$CLEAR_CACHE" = "1" ] && clear_caches
+
+  # The frontend serves a production build, so code changes only show up after
+  # a rebuild. A failed build leaves the running site untouched.
+  if [ "$NO_BUILD" = "0" ]; then
+    echo "🔨  Building the frontend..."
+    if ! (cd frontend && npm run build > /tmp/nextjs-build.log 2>&1); then
+      echo "❌  Build failed; services left as they were. Last log lines:"
+      tail -n 25 /tmp/nextjs-build.log
+      exit 1
+    fi
+    echo "   build ok"
+  fi
+
+  echo "🔄  Restarting services..."
+  # shellcheck disable=SC2086
+  sudo systemctl restart $SERVICES || exit 1
+
+  ok=1
+  wait_for "backend"  http://127.0.0.1:5502/api/health || ok=""
+  wait_for "frontend" http://127.0.0.1:5501/ || ok=""
+  # shellcheck disable=SC2086
+  systemctl --no-pager --lines=0 status $SERVICES 2>/dev/null | grep -E "^● |Active:"
+  if [ -z "$ok" ]; then
+    echo "❌  A service didn't come up. Logs: journalctl -u ailib-backend -u ailib-frontend -n 50"
+    exit 1
+  fi
+  echo "✅ Done — backend:5502  frontend:5501 (systemd)"
+  exit 0
+fi
+
 # ------------------------------------------------------------------ stop -----
 
 echo "🛑  Stopping servers..."
@@ -122,11 +218,7 @@ fi
 
 # ----------------------------------------------------------------- cache -----
 
-if [ "$CLEAR_CACHE" = "1" ]; then
-  echo "🧹  Clearing caches..."
-  find backend lib -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-  rm -rf frontend/.next/cache 2>/dev/null || true
-fi
+[ "$CLEAR_CACHE" = "1" ] && clear_caches
 
 if [ "$STOP_ONLY" = "1" ]; then
   echo "✅ Stopped — backend:5502 and frontend:5501 are down (nothing restarted)"
