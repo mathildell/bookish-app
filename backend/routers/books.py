@@ -128,7 +128,8 @@ def list_books(
 
     Filtering runs on lightweight card data for the whole library (a handful of
     SQL queries); covers are only loaded for the page being returned.
-    `indexed_unknown` is set when ChromaDB is down, so the UI can show "(?)"
+    Index status comes from the cached IDs, so browsing never loads ChromaDB.
+    `indexed_unknown` is set once a load has failed, so the UI can show "(?)"
     instead of claiming books are not indexed.
     """
     empty = BooksListResponse(cards=[], total=0, offset=offset)
@@ -142,7 +143,6 @@ def list_books(
         return empty
 
     indexed_ids = deps.get_indexed_ids() or set()
-    chroma_ok = deps.check_chroma_health()
 
     ignored = _ignored_patterns()
     if ignored:
@@ -211,7 +211,7 @@ def list_books(
         total=len(cards),
         offset=offset,
         indexed_total=sum(1 for c in cards if c.calibre_id in indexed_ids),
-        indexed_unknown=not chroma_ok,
+        indexed_unknown=deps.chroma_failed(),
     )
 
 

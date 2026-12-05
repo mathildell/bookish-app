@@ -258,9 +258,9 @@ def _ensure_chroma() -> None:
         _chroma_initialized = True
 
 
-def check_chroma_health() -> bool:
-    _ensure_chroma()
-    return _chroma_ok
+def chroma_failed() -> bool:
+    """True once loading ChromaDB has been tried and failed. Never triggers the load."""
+    return _chroma_initialized and not _chroma_ok
 
 
 def get_ingestor():
