@@ -8,6 +8,7 @@ from typing import Callable, Optional
 import numpy as np
 from ollama import Client
 
+from .book_text import story_chunk_ids
 from .models import AppSettings
 from .vector_store import open_collection
 
@@ -93,6 +94,14 @@ SYSTEM_TEMPLATES = {
         "If the answer isn't in the context, say so honestly — don't make things up."
     ),
 }
+
+
+_READ_LIMIT_NOTE = (
+    "\nThe reader has only reached the first {percent}% of this book, and the context "
+    "stops there. Answer only from the context: never use your own knowledge of the "
+    "book or hint at what happens later. If the answer isn't in the context, say it "
+    "hasn't come up by this point."
+)
 
 
 # Navigation and publication boilerplate is chunked and embedded like prose, so it
@@ -297,6 +306,7 @@ class ChatEngine:
         query: str,
         calibre_ids: Optional[list[int]] = None,
         n: int | None = None,
+        read_limit: Optional[int] = None,
     ) -> list[dict]:
         """Embed *query*, search ChromaDB, and return chunk metadata.
 
@@ -330,6 +340,15 @@ class ChatEngine:
         if calibre_ids:
             where_filter = {"_cid": {"$in": [int(i) for i in calibre_ids]}}
 
+        # A reading limit applies to a single book only. It is a list of allowed
+        # chunk ids, which every lookup below has to respect.
+        allowed: Optional[list[str]] = None
+        if read_limit and read_limit < 100 and calibre_ids and len(calibre_ids) == 1:
+            allowed = story_chunk_ids(self.collection, int(calibre_ids[0]), read_limit)
+            if not allowed:
+                return []
+            total = len(allowed)
+
         # Over-fetch, then drop front/back matter: otherwise a TOC, copyright
         # page or acknowledgments can take slots that belong to actual prose.
         fetch_k = min(total, max(k * 4, k + 12)) or k
@@ -338,6 +357,7 @@ class ChatEngine:
                 query_embeddings=[q_emb],
                 n_results=fetch_k,
                 where=where_filter,
+                ids=allowed,
                 include=["distances", "documents", "metadatas"],
             )
         except Exception as exc:
@@ -370,15 +390,17 @@ class ChatEngine:
         ending: list[dict] = []
         if _END_INTENT.search(query):
             ending = self._ending_chunks(
-                where_filter, {c["id"] for c in chunks}, q_emb
+                where_filter, {c["id"] for c in chunks}, q_emb, allowed
             )
         exclude = {c["id"] for c in chunks} | {c["id"] for c in ending}
-        chunks.extend(self._lexical_chunks(query, where_filter, exclude, q_emb))
+        chunks.extend(self._lexical_chunks(query, where_filter, exclude, q_emb, allowed))
         # The closing chapters go first: they answer the question, and the
         # context budget would otherwise drop them as the last thing appended.
-        return self._with_continuations(ending + chunks)
+        return self._with_continuations(ending + chunks, allowed)
 
-    def _with_continuations(self, chunks: list[dict]) -> list[dict]:
+    def _with_continuations(
+        self, chunks: list[dict], allowed: Optional[list[str]] = None
+    ) -> list[dict]:
         """Attach the chunk that follows each hit.
 
         Chunks are cut at a fixed character count, not at scene breaks, so the
@@ -390,6 +412,8 @@ class ChatEngine:
             return chunks
 
         wanted = {nid for nid in (_next_chunk_id(c.get("id")) for c in chunks) if nid}
+        if allowed is not None:
+            wanted &= set(allowed)
         if not wanted:
             return chunks
 
@@ -426,6 +450,7 @@ class ChatEngine:
         where_filter: Optional[dict[str, object]],
         exclude: set[str],
         query_embedding: list[float],
+        allowed: Optional[list[str]] = None,
     ) -> list[dict]:
         """Best-matching of the last chunks in each selected book.
 
@@ -436,7 +461,7 @@ class ChatEngine:
         if not where_filter:
             return []
         try:
-            heads = self.collection.get(where=where_filter, include=["metadatas"])
+            heads = self.collection.get(ids=allowed, where=where_filter, include=["metadatas"])
         except Exception as exc:
             logger.warning("Tail candidate lookup failed", exc_info=exc)
             return []
@@ -509,6 +534,7 @@ class ChatEngine:
         where_filter: Optional[dict[str, object]],
         exclude: set[str],
         query_embedding: list[float],
+        allowed: Optional[list[str]] = None,
     ) -> list[dict]:
         """Passages containing a rare word from the question.
 
@@ -535,6 +561,7 @@ class ChatEngine:
         for term in candidates:
             try:
                 probe = self.collection.get(
+                    ids=allowed,
                     where=where_filter,
                     where_document={"$contains": term},
                     include=["metadatas"],
@@ -557,6 +584,7 @@ class ChatEngine:
         for _df, term in rare[:_LEXICAL_KEEP_TERMS]:
             try:
                 got = self.collection.get(
+                    ids=allowed,
                     where=where_filter,
                     where_document={"$contains": term},
                     include=["documents", "metadatas", "embeddings"],
@@ -593,6 +621,7 @@ class ChatEngine:
         calibre_ids: Optional[list[int]] = None,
         scope: str = "book",
         on_token: Optional[Callable[[str], None]] = None,
+        read_limit: Optional[int] = None,
     ):
         """Yield ("thinking"|"token"|"error"|"chunks", payload).
 
@@ -602,8 +631,12 @@ class ChatEngine:
         is streamed too. Empty content deltas are skipped rather than emitted as
         blank tokens.
         """
-        chunks = self.retrieve_chunks(query=user_message, calibre_ids=calibre_ids)
-        system_content = self._make_system(scope, chunks)
+        chunks = self.retrieve_chunks(
+            query=user_message, calibre_ids=calibre_ids, read_limit=read_limit
+        )
+        limited = bool(read_limit and read_limit < 100 and calibre_ids and len(calibre_ids) == 1)
+        note = _READ_LIMIT_NOTE.format(percent=read_limit) if limited else ""
+        system_content = self._make_system(scope, chunks, note)
         messages = self._make_messages(system_content, history, user_message)
 
         try:
@@ -660,9 +693,9 @@ class ChatEngine:
     # ----------------------------------------------------------------- #
 
     @staticmethod
-    def _make_system(scope: str, chunks: list[dict]) -> str:
+    def _make_system(scope: str, chunks: list[dict], note: str = "") -> str:
         ctx_block = _build_rag_context(chunks)
-        return SYSTEM_TEMPLATES.get(scope, SYSTEM_TEMPLATES["book"]) + ctx_block
+        return SYSTEM_TEMPLATES.get(scope, SYSTEM_TEMPLATES["book"]) + note + ctx_block
 
     @staticmethod
     def _make_messages(system_content: str, history: list[dict], user_message: str) -> list[dict]:

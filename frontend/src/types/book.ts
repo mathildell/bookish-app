@@ -45,6 +45,7 @@ export interface BooksListResponse {
 // Chat types
 
 export interface ChatMessage {
+  readLimit?: number; // % of the book searchable when the question was asked
   role: "user" | "assistant";
   content: string;
   citations?: Citation[];

@@ -141,6 +141,7 @@ class Chunk:
     section: int        # running section number within the book, story only
     order: int          # running chunk number within the book
     position: float = 0.0  # 0..1 through the book's story text
+    chunk_id: str = ""      # id in the vector store
 
 
 @dataclass
@@ -163,7 +164,7 @@ def load_corpus(collection, calibre_ids: list[int]) -> Corpus:
     """Every story chunk of the selected books, read from the vector store."""
     corpus = Corpus()
     for calibre_id in calibre_ids:
-        rows: list[tuple[int, str, dict]] = []
+        rows: list[tuple[int, str, dict, str]] = []
         offset = 0
         while True:
             page = collection.get(
@@ -176,7 +177,7 @@ def load_corpus(collection, calibre_ids: list[int]) -> Corpus:
             for chunk_id, document, metadata in zip(
                 ids, page.get("documents") or [], page.get("metadatas") or []
             ):
-                rows.append((_chunk_index(chunk_id), document or "", metadata or {}))
+                rows.append((_chunk_index(chunk_id), document or "", metadata or {}, chunk_id))
             offset += len(ids)
             if len(ids) < 500:
                 break
@@ -185,12 +186,12 @@ def load_corpus(collection, calibre_ids: list[int]) -> Corpus:
             continue
 
         # Group consecutive chunks into their EPUB sections.
-        sections: list[tuple[str, list[tuple[str, dict]]]] = []
-        for _, document, metadata in rows:
+        sections: list[tuple[str, list[tuple[str, dict, str]]]] = []
+        for _, document, metadata, chunk_id in rows:
             name = metadata.get("_chapter") or ""
             if not sections or sections[-1][0] != name:
                 sections.append((name, []))
-            sections[-1][1].append((fix_drop_caps(document), metadata))
+            sections[-1][1].append((fix_drop_caps(document), metadata, chunk_id))
 
         total = max(1, sum(len(parts) for _, parts in sections))
         seen = 0
@@ -198,7 +199,7 @@ def load_corpus(collection, calibre_ids: list[int]) -> Corpus:
         for name, parts in sections:
             position = (seen + len(parts) / 2) / total
             seen += len(parts)
-            full = "\n".join(doc for doc, _ in parts)
+            full = "\n".join(doc for doc, _, _ in parts)
             kind = _section_kind(name, full, position)
             if kind == "cast":
                 corpus.cast_lists.append(full)
@@ -207,7 +208,7 @@ def load_corpus(collection, calibre_ids: list[int]) -> Corpus:
                 corpus.dropped_sections.append(f"{calibre_id}:{_first_line(full)[:40]}")
                 continue
             story_section += 1
-            for document, metadata in parts:
+            for document, metadata, chunk_id in parts:
                 # `order` is per book: corpora for a selection are concatenated.
                 corpus.chunks.append(Chunk(
                     text=document,
@@ -216,11 +217,25 @@ def load_corpus(collection, calibre_ids: list[int]) -> Corpus:
                     chapter=name,
                     section=story_section,
                     order=len(corpus.chunks),
+                    chunk_id=chunk_id,
                 ))
         book_chunks = [c for c in corpus.chunks if c.book_id == int(calibre_id)]
         for index, chunk in enumerate(book_chunks):
             chunk.position = index / max(1, len(book_chunks) - 1)
     return corpus
+
+
+def story_chunk_ids(collection, calibre_id: int, percent: int) -> list[str]:
+    """Ids of the chunks in the first *percent* of one book's story text.
+
+    Measured in chunks rather than EPUB sections: a section is not reliably a
+    chapter, and some books are only a couple of very large files.
+    """
+    chunks = load_corpus(collection, [calibre_id]).chunks
+    if not chunks:
+        return []
+    keep = max(1, round(len(chunks) * percent / 100))
+    return [c.chunk_id for c in chunks[:keep]]
 
 
 # --------------------------------------------------------------------------- #

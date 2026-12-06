@@ -36,6 +36,7 @@ async def chat_stream(req: ChatRequest, request: Request):
             calibre_ids=req.calibre_ids,
             scope=req.scope,
             on_token=tokens.append,
+            read_limit=req.read_limit,
         ):
             if stopped.is_set():
                 return

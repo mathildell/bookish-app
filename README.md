@@ -61,6 +61,8 @@ models run on your own Ollama host, and user data lives in plain files under `da
 - Retrieval tuned for books: front/back matter is filtered out, the chunk following each hit is
   attached, questions about an *ending* also pull the closing chapters, and rare words in the
   question trigger an extra lexical pass.
+- **Reading limit** (single-book chat): a slider restricts the search to the first N% of the
+  story, e.g. to ask questions without spoilers.
 - Guards against runaway reasoning (loop detection and a thinking timeout).
 - **Bookmark** any answer with one click.
 

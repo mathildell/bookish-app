@@ -38,6 +38,11 @@ function ChatPageContent() {
     window.history.replaceState(null, "", `/chat${query}`);
   }, []);
 
+  // How far into each book a single-book chat may search, in percent.
+  const [readLimits, setReadLimits] = useState<Record<number, number>>({});
+  const focusId = selectedIds.length === 1 ? selectedIds[0] : undefined;
+  const readLimit = focusId === undefined ? 100 : readLimits[focusId] ?? 100;
+
   const [pickerOpen, setPickerOpen] = useState(false);
   // Phones only: the context panel folds away above the chat.
   const [contextOpen, setContextOpen] = useState(false);
@@ -167,6 +172,23 @@ function ChatPageContent() {
             )}
           </div>
 
+          {focusId !== undefined && (
+            <label className="flex flex-shrink-0 flex-col gap-1 text-xs">
+              <span className="flex justify-between gap-2 text-muted">
+                <span>Search up to</span>
+                <span className="font-semibold">{readLimit === 100 ? "whole book" : `${readLimit}%`}</span>
+              </span>
+              <input
+                type="range"
+                min={1}
+                max={100}
+                value={readLimit}
+                onChange={(e) => setReadLimits((prev) => ({ ...prev, [focusId]: Number(e.target.value) }))}
+                className="w-full cursor-pointer accent-accent"
+              />
+            </label>
+          )}
+
           {selectedIds.length > 0 && (
             <Link
               href={{ pathname: "/worlds/extract", query: { ids: selectedIds.join(",") } }}
@@ -290,6 +312,7 @@ function ChatPageContent() {
             key={chatKey}
             calibreIds={selectedIds.length ? selectedIds : undefined}
             scope={selectedIds.length > 1 ? "multi_book" : "book"}
+            readLimit={readLimit < 100 ? readLimit : undefined}
             placeholder={placeholder}
             welcomeMessage={welcomeMessage}
             fill

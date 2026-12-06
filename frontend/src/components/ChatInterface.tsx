@@ -20,6 +20,8 @@ interface Props {
   className?: string;
   /** Fill the parent's height instead of using the fixed 360px card height. */
   fill?: boolean;
+  /** Only search the first N% of the book (single-book chat). */
+  readLimit?: number;
 }
 
 /* ── Animated thinking dots (searching phase) ── */
@@ -47,6 +49,7 @@ export default function ChatInterface({
   welcomeMessage,
   className = "",
   fill = false,
+  readLimit,
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -67,12 +70,17 @@ export default function ChatInterface({
   const send = useCallback(async () => {
     if (!input.trim() || isStreaming || ollamaDown) return;
 
-    const userMsg: ChatMessage = { role: "user", content: input.trim() };
+    const limit = readLimit ?? 100;
+    const userMsg: ChatMessage = { role: "user", content: input.trim(), readLimit: limit };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setIsStreaming(true);
 
-    const history = messages.map(({ role, content }) => ({ role, content }));
+    // Turns asked with a higher limit may reveal later events, so they are not
+    // sent back to the model once the limit is lowered.
+    const history = messages
+      .filter((_, i) => (messages[i - (messages[i].role === "assistant" ? 1 : 0)]?.readLimit ?? 100) <= limit)
+      .map(({ role, content }) => ({ role, content }));
 
     // Placeholder assistant message that we'll update as tokens arrive
     setMessages((prev) => [
@@ -87,7 +95,8 @@ export default function ChatInterface({
         userMsg.content,
         history,
         calibreIds?.length ? calibreIds : undefined,
-        scope
+        scope,
+        readLimit
       )) {
         if (event.type === "thinking") {
           // Keep the buffer bounded in case the model starts repeating itself.
@@ -122,7 +131,7 @@ export default function ChatInterface({
     } finally {
       setIsStreaming(false);
     }
-  }, [input, isStreaming, ollamaDown, messages, calibreIds, scope]);
+  }, [input, isStreaming, ollamaDown, messages, calibreIds, scope, readLimit]);
 
   // Bookmark toggle state: message index -> saved note id
   const [savedBookmarks, setSavedBookmarks] = useState<Record<number, number>>({});
