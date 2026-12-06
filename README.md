@@ -56,11 +56,11 @@ models run on your own Ollama host, and user data lives in plain files under `da
 ### Chat (`/chat`)
 - Ask questions about one or several books (`/chat?ids=1,2,3`); answers are grounded in the
   book text and **cite** the books they drew from.
-- **Streaming** answers token by token, with a collapsible view of the model's reasoning
-  ("thinking") for reasoning models.
+- **Streaming** answers token by token. A **Think** toggle (off by default) lets reasoning
+  models think first, with a collapsible view of that reasoning; answers are slower.
 - Retrieval tuned for books: front/back matter is filtered out, the chunk following each hit is
   attached, questions about an *ending* also pull the closing chapters, and rare words in the
-  question trigger an extra lexical pass.
+  question trigger an extra lexical pass (selected books only, not whole-library chat).
 - **Reading limit** (single-book chat): a slider restricts the search to the first N% of the
   story, e.g. to ask questions without spoilers.
 - Guards against runaway reasoning (loop detection and a thinking timeout).

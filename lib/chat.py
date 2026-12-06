@@ -270,6 +270,23 @@ def _next_chunk_id(chunk_id) -> Optional[str]:
     return f"{parts[0]}_c{parts[1] + 1}" if parts else None
 
 
+def _within(got, allowed: Optional[list[str]]) -> dict:
+    """A `collection.get` result cut down to the *allowed* ids.
+
+    Done here because passing a long id list to `get` makes Chroma several times
+    slower than the same lookup filtered by book alone.
+    """
+    if allowed is None:
+        return got
+    ok = set(allowed)
+    keep = [i for i, cid in enumerate(got["ids"]) if cid in ok]
+    return {
+        key: [got[key][i] for i in keep]
+        for key in ("ids", "documents", "metadatas", "embeddings")
+        if got.get(key) is not None
+    }
+
+
 def _rank_by_cosine(query_embedding: list[float], items: list[tuple[dict, list[float]]]) -> list[tuple[float, dict]]:
     """(cosine similarity, chunk) pairs, best first."""
     q_vec = np.asarray(query_embedding, dtype=float)
@@ -393,7 +410,10 @@ class ChatEngine:
                 where_filter, {c["id"] for c in chunks}, q_emb, allowed
             )
         exclude = {c["id"] for c in chunks} | {c["id"] for c in ending}
-        chunks.extend(self._lexical_chunks(query, where_filter, exclude, q_emb, allowed))
+        # Only with selected books: across the whole library every word lookup
+        # scans the entire index, which took over a minute for one question.
+        if where_filter:
+            chunks.extend(self._lexical_chunks(query, where_filter, exclude, q_emb, allowed))
         # The closing chapters go first: they answer the question, and the
         # context budget would otherwise drop them as the last thing appended.
         return self._with_continuations(ending + chunks, allowed)
@@ -461,7 +481,7 @@ class ChatEngine:
         if not where_filter:
             return []
         try:
-            heads = self.collection.get(ids=allowed, where=where_filter, include=["metadatas"])
+            heads = _within(self.collection.get(where=where_filter, include=["metadatas"]), allowed)
         except Exception as exc:
             logger.warning("Tail candidate lookup failed", exc_info=exc)
             return []
@@ -560,12 +580,11 @@ class ChatEngine:
         rare: list[tuple[int, str]] = []
         for term in candidates:
             try:
-                probe = self.collection.get(
-                    ids=allowed,
+                probe = _within(self.collection.get(
                     where=where_filter,
                     where_document={"$contains": term},
                     include=["metadatas"],
-                )
+                ), allowed)
             except Exception as exc:
                 logger.warning("Lexical lookup failed for %r", term, exc_info=exc)
                 continue
@@ -583,12 +602,11 @@ class ChatEngine:
         pool: dict[str, tuple[dict, list[float]]] = {}
         for _df, term in rare[:_LEXICAL_KEEP_TERMS]:
             try:
-                got = self.collection.get(
-                    ids=allowed,
+                got = _within(self.collection.get(
                     where=where_filter,
                     where_document={"$contains": term},
                     include=["documents", "metadatas", "embeddings"],
-                )
+                ), allowed)
             except Exception as exc:
                 logger.warning("Lexical fetch failed for %r", term, exc_info=exc)
                 continue
@@ -622,6 +640,7 @@ class ChatEngine:
         scope: str = "book",
         on_token: Optional[Callable[[str], None]] = None,
         read_limit: Optional[int] = None,
+        think: bool = False,
     ):
         """Yield ("thinking"|"token"|"error"|"chunks", payload).
 
@@ -645,6 +664,9 @@ class ChatEngine:
                 messages=messages,
                 options=_chat_options(self.s),
                 stream=True,
+                # None leaves the model's own default; forcing True is an error
+                # on models that cannot reason.
+                think=None if think else False,
             )
             # Timed from the first frame, not from the request: Ollama loads the
             # model inside this call, and at a 98k context window that load alone

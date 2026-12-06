@@ -54,6 +54,8 @@ export default function ChatInterface({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
+  // Off by default: reasoning is most of the wait for an answer.
+  const [think, setThink] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // A prompt against an unreachable host just hangs: gate the input instead.
@@ -96,7 +98,8 @@ export default function ChatInterface({
         history,
         calibreIds?.length ? calibreIds : undefined,
         scope,
-        readLimit
+        readLimit,
+        think
       )) {
         if (event.type === "thinking") {
           // Keep the buffer bounded in case the model starts repeating itself.
@@ -131,7 +134,7 @@ export default function ChatInterface({
     } finally {
       setIsStreaming(false);
     }
-  }, [input, isStreaming, ollamaDown, messages, calibreIds, scope, readLimit]);
+  }, [input, isStreaming, ollamaDown, messages, calibreIds, scope, readLimit, think]);
 
   // Bookmark toggle state: message index -> saved note id
   const [savedBookmarks, setSavedBookmarks] = useState<Record<number, number>>({});
@@ -318,6 +321,17 @@ export default function ChatInterface({
             disabled={isStreaming || ollamaDown}
             className="flex-1 min-w-0 rounded-lg px-4 py-4 max-md:px-3 max-md:py-3 text-sm placeholder-muted focus:outline-none bg-card shadow-sm shadow-border focus:ring-2 focus:ring-accent disabled:opacity-50 shadow-sm shadow-border"
           />
+          <button
+            type="button"
+            onClick={() => setThink((t) => !t)}
+            aria-pressed={think}
+            title={think ? "Thinking on: slower, reasons before answering" : "Thinking off: faster answers"}
+            className={`flex-shrink-0 px-4 max-md:px-3 rounded-lg text-sm font-semibold cursor-pointer border transition-colors ${
+              think ? "bg-accent/20 border-accent" : "bg-card border-transparent text-muted hover:text-highlight"
+            }`}
+          >
+            💭<span className="max-md:hidden"> Think {think ? "on" : "off"}</span>
+          </button>
           <button
             type="submit"
             disabled={isStreaming || ollamaDown || !input.trim()}

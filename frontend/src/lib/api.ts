@@ -298,11 +298,12 @@ export async function* streamChat(
   history: Array<{ role: "user" | "assistant"; content: string }>,
   calibreIds?: number[],
   scope: "book" | "multi_book" = "book",
-  readLimit?: number
+  readLimit?: number,
+  think = false
 ): AsyncGenerator<ChatStreamEvent> {
   let body: ReadableStream<Uint8Array>;
   try {
-    body = await openStream("/chat/stream", { message, history, calibre_ids: calibreIds, scope, read_limit: readLimit }, "Chat request failed");
+    body = await openStream("/chat/stream", { message, history, calibre_ids: calibreIds, scope, read_limit: readLimit, think }, "Chat request failed");
   } catch (e) {
     yield { type: "error", error: e instanceof Error ? e.message : String(e) };
     return;

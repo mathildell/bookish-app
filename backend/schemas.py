@@ -67,6 +67,7 @@ class ChatRequest(BaseModel):
     calibre_ids: Optional[list[int]] = None
     scope: str = "book"  # "book" | "multi_book"
     read_limit: Optional[int] = Field(None, ge=1, le=100)  # % of a single book
+    think: bool = False  # let the model reason before answering (slower)
 
 
 # --------------------------------------------------------------------------- #

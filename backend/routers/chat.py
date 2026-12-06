@@ -37,6 +37,7 @@ async def chat_stream(req: ChatRequest, request: Request):
             scope=req.scope,
             on_token=tokens.append,
             read_limit=req.read_limit,
+            think=req.think,
         ):
             if stopped.is_set():
                 return
