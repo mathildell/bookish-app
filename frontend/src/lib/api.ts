@@ -465,7 +465,12 @@ export function deleteBookmark(id: number): Promise<void> {
 
 // ----- Creative writing -----
 
-export type SceneTurn = { role: "user" | "assistant"; content: string };
+export type SceneTurn = {
+  role: "user" | "assistant";
+  content: string;
+  /** How long a reply took to generate. Only shown in the page; the backend ignores it. */
+  elapsedMs?: number;
+};
 
 export type SceneEvent =
   | { kind: "token"; text: string }

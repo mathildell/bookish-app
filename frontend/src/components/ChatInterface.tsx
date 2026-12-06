@@ -10,6 +10,7 @@ import remarkGfm from "remark-gfm";
 import type { ReactNode } from "react";
 import Tooltip from "@/components/Tooltip";
 import ThreadEmpty from "@/components/ThreadEmpty";
+import { fmtDuration } from "@/lib/format";
 import { BookIcon, BookmarkIcon, CheckIcon, NoThoughtIcon, ThoughtIcon } from "@/components/icons"
 
 interface Props {
@@ -93,6 +94,7 @@ export default function ChatInterface({
 
     let fullText = "";
     let fullThinking = "";
+    const startedAt = Date.now();
     try {
       for await (const event of streamChat(
         userMsg.content,
@@ -118,7 +120,13 @@ export default function ChatInterface({
         } else if (event.type === "done") {
           setMessages((prev) => [
             ...prev.slice(0, -1),
-            { role: "assistant", content: event.answer, thinking: fullThinking, citations: event.citations },
+            {
+              role: "assistant",
+              content: event.answer,
+              thinking: fullThinking,
+              citations: event.citations,
+              elapsedMs: Date.now() - startedAt,
+            },
           ]);
         } else if (event.type === "error") {
           setMessages((prev) => [
@@ -269,29 +277,33 @@ export default function ChatInterface({
 
                 {/* Save the finished answer (never the streaming placeholder or a failure notice) */}
                 {msg.content && !msg.error && !(isStreaming && i === messages.length - 1) && (
-                  <Tooltip
-                    label={savedBookmarks[i] ? "Saved (click to remove)" : "Bookmark this answer"}
-                    align="left"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggleBookmark(i)}
-                      disabled={savingIndex === i}
-                      aria-label={savedBookmarks[i] ? "Remove bookmark" : "Bookmark this answer"}
-                      className={`flex items-center gap-1 rounded-full shadow-xs shadow-border mt-2 p-1.5 pr-2.5 text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                        savedBookmarks[i]
-                          ? "bg-green-500/60 hover:bg-green-500 text-white"
-                          : "bg-card text-muted hover:bg-highlight hover:text-card"
-                      }`}
+                  <div className="mt-2 flex items-center gap-2">
+                    {msg.elapsedMs !== undefined && (
+                      <span className="text-xs italic text-muted">{fmtDuration(msg.elapsedMs)}</span>
+                    )}
+                    <Tooltip
+                      label={savedBookmarks[i] ? "Saved (click to remove)" : "Bookmark this answer"}
+                      align="left"
                     >
-                      
-                      {savedBookmarks[i] ? (
-                        <><CheckIcon /> Saved</>
-                      ) : (
-                        <><BookmarkIcon className="w-4 h-4" strokeWidth={2} /> Bookmark</>
-                      )}
-                    </button>
-                  </Tooltip>
+                      <button
+                        type="button"
+                        onClick={() => toggleBookmark(i)}
+                        disabled={savingIndex === i}
+                        aria-label={savedBookmarks[i] ? "Remove bookmark" : "Bookmark this answer"}
+                        className={`flex items-center gap-1 rounded-full shadow-xs shadow-border p-1.5 pr-2.5 text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                          savedBookmarks[i]
+                            ? "bg-green-500/60 hover:bg-green-500 text-white"
+                            : "bg-card text-muted hover:bg-highlight hover:text-card"
+                        }`}
+                      >
+                        {savedBookmarks[i] ? (
+                          <><CheckIcon /> Saved</>
+                        ) : (
+                          <><BookmarkIcon className="w-4 h-4" strokeWidth={2} /> Bookmark</>
+                        )}
+                      </button>
+                    </Tooltip>
+                  </div>
                 )}
               </div>
             )}

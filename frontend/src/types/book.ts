@@ -51,6 +51,8 @@ export interface ChatMessage {
   citations?: Citation[];
   /** Reasoning-model output, streamed while the answer is still empty. */
   thinking?: string;
+  /** How long the answer took to generate, from sending the question. */
+  elapsedMs?: number;
   /** True when `content` holds a failure notice rather than an answer. */
   error?: boolean;
 }

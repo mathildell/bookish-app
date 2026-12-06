@@ -15,6 +15,7 @@ import {
   streamScene,
   updateBookmark,
 } from "@/lib/api";
+import { fmtDuration } from "@/lib/format";
 import { useWriteSession } from "./session";
 
 export const PILL =
@@ -71,6 +72,9 @@ export default function ThreadWorkspace({ mode }: { mode: Mode }) {
       s.patchThread(mode, { live: "", suggestions: [], turns: [...history, { role: "user", content: message }] });
 
       let streamed = "";
+      const startedAt = Date.now();
+      // Prose sends "done" only after the suggestions are written, so the last token ends the clock.
+      let lastTokenAt: number | null = null;
       try {
         for await (const event of streamScene(
           { ...context, message, history },
@@ -78,16 +82,18 @@ export default function ThreadWorkspace({ mode }: { mode: Mode }) {
         )) {
           if (event.kind === "token") {
             streamed += event.text;
+            lastTokenAt = Date.now();
             setThinking(false);
             s.patchThread(mode, { live: streamed });
           } else if (event.kind === "thinking") {
             setThinking(true);
           } else if (event.kind === "done") {
             const answer = event.answer || streamed;
+            const elapsedMs = (lastTokenAt ?? Date.now()) - startedAt;
             s.patchThread(mode, (t) => ({
               live: "",
               suggestions: event.suggestions,
-              turns: [...t.turns, { role: "assistant", content: answer }],
+              turns: [...t.turns, { role: "assistant", content: answer, elapsedMs }],
             }));
             // A scene written from a plan card ticks that card off.
             if (cardId) {
@@ -256,6 +262,9 @@ export default function ThreadWorkspace({ mode }: { mode: Mode }) {
               <div className={`space-y-2 self-start ${width}`}>
                 {body(turn.content)}
                 <div className="flex flex-wrap items-center gap-2">
+                  {turn.elapsedMs !== undefined && (
+                    <span className="text-xs italic text-muted">{fmtDuration(turn.elapsedMs)}</span>
+                  )}
                   <Tooltip label={savedBookmarks[i] ? "Saved — click to remove" : "Save this reply"} align="left">
                     <button
                       type="button"
