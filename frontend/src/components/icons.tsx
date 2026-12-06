@@ -327,3 +327,31 @@ export function EyeOffIcon({ className = "h-4 w-4", ...props }: IconProps) {
     </svg>
   );
 }
+
+const THOUGHT_CLOUD =
+  "M7.5 15.5a3.5 3.5 0 0 1-.6-6.95 4.5 4.5 0 0 1 8.3-1.6 4.25 4.25 0 0 1 1.3 8.4 3.2 3.2 0 0 1-4.5.85 3.4 3.4 0 0 1-4.5-.7z";
+
+/** A thought bubble: the model reasons before answering. */
+export function ThoughtIcon({ className = "h-6 w-6", ...props }: IconProps) {
+  return (
+    <svg {...OUTLINE} className={className} {...props}>
+      <path d={THOUGHT_CLOUD} />
+      <circle cx="6" cy="19" r="1.4" />
+      <circle cx="3.2" cy="22" r="0.6" />
+    </svg>
+  );
+}
+
+/** A thought bubble inside a "no" sign: reasoning is switched off. */
+export function NoThoughtIcon({ className = "h-6 w-6", ...props }: IconProps) {
+  return (
+    <svg {...OUTLINE} className={className} {...props}>
+      <circle cx="12" cy="12" r="10.5" />
+      <g transform="translate(4.6 4.2) scale(0.62)" strokeWidth={2.4}>
+        <path d={THOUGHT_CLOUD} />
+        <circle cx="6" cy="19.5" r="1.2" />
+      </g>
+      <path d="m4.6 4.6 14.8 14.8" />
+    </svg>
+  );
+}

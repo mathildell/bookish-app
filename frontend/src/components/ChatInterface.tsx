@@ -10,7 +10,7 @@ import remarkGfm from "remark-gfm";
 import type { ReactNode } from "react";
 import Tooltip from "@/components/Tooltip";
 import ThreadEmpty from "@/components/ThreadEmpty";
-import { BookIcon, BookmarkIcon, CheckIcon } from "@/components/icons"
+import { BookIcon, BookmarkIcon, CheckIcon, NoThoughtIcon, ThoughtIcon } from "@/components/icons"
 
 interface Props {
   calibreIds?: number[];
@@ -56,6 +56,7 @@ export default function ChatInterface({
   const [isStreaming, setIsStreaming] = useState(false);
   // Off by default: reasoning is most of the wait for an answer.
   const [think, setThink] = useState(false);
+  const thinkLabel = think ? "Turn off reasoning for next query" : "Turn on reasoning";
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // A prompt against an unreachable host just hangs: gate the input instead.
@@ -321,17 +322,18 @@ export default function ChatInterface({
             disabled={isStreaming || ollamaDown}
             className="flex-1 min-w-0 rounded-lg px-4 py-4 max-md:px-3 max-md:py-3 text-sm placeholder-muted focus:outline-none bg-card shadow-sm shadow-border focus:ring-2 focus:ring-accent disabled:opacity-50 shadow-sm shadow-border"
           />
-          <button
-            type="button"
-            onClick={() => setThink((t) => !t)}
-            aria-pressed={think}
-            title={think ? "Thinking on: slower, reasons before answering" : "Thinking off: faster answers"}
-            className={`flex-shrink-0 px-4 max-md:px-3 rounded-lg text-sm font-semibold cursor-pointer border transition-colors ${
-              think ? "bg-accent/20 border-accent" : "bg-card border-transparent text-muted hover:text-highlight"
-            }`}
-          >
-            💭<span className="max-md:hidden"> Think {think ? "on" : "off"}</span>
-          </button>
+          <Tooltip label={thinkLabel} placement="top">
+            <button
+              type="button"
+              onClick={() => setThink((t) => !t)}
+              aria-label={thinkLabel}
+              className={`flex flex-shrink-0 items-center px-4 max-md:px-3 rounded-lg cursor-pointer border transition-colors ${
+                think ? "bg-accent/20 border-accent" : "bg-card border-transparent text-muted hover:text-highlight"
+              }`}
+            >
+              {think ? <ThoughtIcon /> : <NoThoughtIcon />}
+            </button>
+          </Tooltip>
           <button
             type="submit"
             disabled={isStreaming || ollamaDown || !input.trim()}
